@@ -1,4 +1,3 @@
-
 import { NavLink } from "react-router-dom";
 
 
@@ -16,6 +15,10 @@ const menuItems: MenuItem[] = [
   {
     label: "Project",
     path: "/project",
+  },
+  {
+    label: "Company",
+    path: "/company",
   },
   {
     label: "Operation",

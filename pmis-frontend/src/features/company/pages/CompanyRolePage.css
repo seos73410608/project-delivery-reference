@@ -1,0 +1,183 @@
+.company-role-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.company-role-page__section {
+  padding: 24px;
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 8px;
+}
+
+.company-role-page__section h2 {
+  margin: 0 0 20px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.company-role-page__section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.company-role-page__section-header h2 {
+  margin: 0;
+}
+
+.company-role-page__section-header p {
+  margin: 6px 0 0;
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 13px;
+}
+
+.company-role-page__company-info {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.company-role-page__company-info > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.company-role-page__company-info span {
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 13px;
+}
+
+.company-role-page__company-info strong {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.company-role-page__form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+}
+
+.company-role-page__form .form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.company-role-page__form .form__field label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.company-role-page__form .form__field input,
+.company-role-page__form .form__field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border, #d1d5db);
+  border-radius: 6px;
+  background: var(--color-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.company-role-page__form .form__field input:focus,
+.company-role-page__form .form__field select:focus {
+  outline: 2px solid var(--color-primary, #2563eb);
+  outline-offset: 1px;
+}
+
+.company-role-page__form .form__field input:disabled,
+.company-role-page__form .form__field select:disabled {
+  background: var(--color-background, #f3f4f6);
+  cursor: not-allowed;
+}
+
+.company-role-page__description-field {
+  grid-column: 1 / -1;
+}
+
+.company-role-page__form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border, #e5e7eb);
+}
+
+.company-role-page__table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.company-role-page__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.company-role-page__table th,
+.company-role-page__table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-border, #e5e7eb);
+  white-space: nowrap;
+}
+
+.company-role-page__table th {
+  color: var(--color-text-secondary, #6b7280);
+  background: var(--color-background, #f9fafb);
+  font-weight: 600;
+}
+
+.company-role-page__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.company-role-page__closed {
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 12px;
+}
+
+.company-role-page__error {
+  padding: 12px 14px;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .company-role-page__company-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .company-role-page__section {
+    padding: 18px;
+  }
+
+  .company-role-page__form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .company-role-page__description-field {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .company-role-page__company-info {
+    grid-template-columns: 1fr;
+  }
+}

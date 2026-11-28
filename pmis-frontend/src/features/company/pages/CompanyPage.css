@@ -1,0 +1,243 @@
+/* ========================================
+   Company Page
+   ======================================== */
+
+.company-page {
+    width: 100%;
+    min-height: 100%;
+    padding: 28px 32px 40px;
+    box-sizing: border-box;
+}
+
+
+/* ========================================
+   Page Header
+   ======================================== */
+
+.company-page__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.company-page__eyebrow {
+    margin-bottom: 6px;
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+.company-page__title {
+    margin: 0;
+    color: var(--color-text-primary);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.company-page__description {
+    margin: 7px 0 0;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* ========================================
+   Header Actions
+   ======================================== */
+
+.company-page__header-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+
+/* ========================================
+   Summary
+   ======================================== */
+
+.company-page__summary {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-bg-primary);
+    white-space: nowrap;
+}
+
+.company-page__summary-label {
+    color: var(--color-text-secondary);
+    font-size: 12px;
+}
+
+.company-page__summary-value {
+    color: var(--color-text-primary);
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.company-page__summary-unit {
+    color: var(--color-text-secondary);
+    font-size: 12px;
+}
+
+
+/* ========================================
+   Search
+   ======================================== */
+
+.company-page__search {
+    margin-bottom: 20px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-bg-primary);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+
+/* ========================================
+   Error
+   ======================================== */
+
+.company-page__error {
+    margin-bottom: 20px;
+}
+
+
+/* ========================================
+   Content Card
+   ======================================== */
+
+.company-page__content {
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-bg-primary);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.company-page__content-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.company-page__content-title {
+    margin: 0;
+    color: var(--color-text-primary);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.company-page__content-description {
+    margin: 4px 0 0;
+    color: var(--color-text-tertiary);
+    font-size: 12px;
+}
+
+.company-page__content-count {
+    color: var(--color-text-secondary);
+    font-size: 12px;
+}
+
+.company-page__content-count strong {
+    color: var(--color-text-primary);
+    font-weight: 700;
+}
+
+
+/* ========================================
+   Pagination
+   ======================================== */
+
+.company-page__pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.company-page__pagination-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 60px;
+    color: var(--color-text-tertiary);
+    font-size: 12px;
+}
+
+.company-page__pagination-info strong {
+    color: var(--color-text-primary);
+    font-size: 13px;
+}
+
+
+/* ========================================
+   Responsive
+   ======================================== */
+
+@media (max-width: 900px) {
+
+    .company-page {
+        padding: 24px 20px 32px;
+    }
+
+    .company-page__header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .company-page__header-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .company-page__content {
+        overflow-x: auto;
+    }
+
+}
+
+
+@media (max-width: 640px) {
+
+    .company-page {
+        padding: 20px 16px 28px;
+    }
+
+    .company-page__title {
+        font-size: 22px;
+    }
+
+    .company-page__header-actions {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .company-page__summary {
+        justify-content: center;
+    }
+
+    .company-page__content-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .company-page__pagination {
+        margin-top: 16px;
+    }
+
+}

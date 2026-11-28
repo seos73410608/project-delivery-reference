@@ -20,6 +20,11 @@ import ProjectPage from "../features/project/pages/ProjectPage";
 import ProjectDetailPage from "../features/project/pages/ProjectDetailPage";
 import ProjectFormPage from "../features/project/pages/ProjectFormPage";
 
+import CompanyPage from "../features/company/pages/CompanyPage";
+import CompanyDetailPage from "../features/company/pages/CompanyDetailPage";
+import CompanyFormPage from "../features/company/pages/CompanyFormPage";
+import CompanyRolePage from "../features/company/pages/CompanyRolePage";
+
 import OperationPage from "../features/operation/pages/OperationPage";
 import OperationFormPage from "../features/operation/pages/OperationFormPage";
 import OperationDetailPage from "../features/operation/pages/OperationDetailPage";
@@ -55,13 +60,18 @@ import ProjectOperationHandoverPage from "../features/projectoperation/pages/Pro
  *
  * - /                              Dashboard
  * - /login                         Login
- * - /evidence                      Evidence (기존 경로)
+ * - /evidence                      Evidence
  * - /project/:projectId/evidence   Project Evidence Management
  * - /wbs                           WBS
  * - /project                       Project List
  * - /project/create                Project Create
  * - /project/:projectId/detail     Project Detail
  * - /project/:projectId/edit       Project Edit
+ * - /company                       Company List
+ * - /company/create                Company Create
+ * - /company/:companyId/detail     Company Detail
+ * - /company/:companyId/edit       Company Edit
+ * - /company/:companyId/roles      Company Role Management
  * - /operation                     Operation List
  * - /operation/create              Operation Create
  * - /operation/:operationId/detail Operation Detail
@@ -212,6 +222,66 @@ function AppRouter() {
 
 
             {/* =========================================
+                Company List
+                ========================================= */}
+
+            <Route
+              path="/company"
+              element={
+                <CompanyPage />
+              }
+            />
+
+
+            {/* =========================================
+                Company Create
+                ========================================= */}
+
+            <Route
+              path="/company/create"
+              element={
+                <CompanyFormPage />
+              }
+            />
+
+
+            {/* =========================================
+                Company Detail
+                ========================================= */}
+
+            <Route
+              path="/company/:companyId/detail"
+              element={
+                <CompanyDetailPage />
+              }
+            />
+
+
+            {/* =========================================
+                Company Edit
+                ========================================= */}
+
+            <Route
+              path="/company/:companyId/edit"
+              element={
+                <CompanyFormPage />
+              }
+            />
+
+
+            {/* =========================================
+                Company Role Management
+                ========================================= */}
+
+            <Route
+              path="/company/:companyId/roles"
+              element={
+                <CompanyRolePage />
+              }
+            />
+
+
+            {/* =========================================
                 Operation List
                 ========================================= */}
 
@@ -329,7 +399,8 @@ function AppRouter() {
                 <RuntimeExecutionFilesPage />
               }
             />
-            
+
+
             {/* =========================================
                 Project Operation Handover
                 ========================================= */}
