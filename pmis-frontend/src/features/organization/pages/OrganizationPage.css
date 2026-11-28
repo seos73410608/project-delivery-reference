@@ -1,0 +1,225 @@
+.organization-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px;
+}
+
+.organization-page__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.organization-page__header h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.organization-page__header p {
+    margin: 8px 0 0;
+    color: #666;
+    font-size: 14px;
+}
+
+.organization-page__header>button,
+.organization-page__error button {
+    padding: 10px 16px;
+    border: 1px solid #2563eb;
+    border-radius: 6px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.organization-page__header>button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.organization-page__summary {
+    color: #555;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.organization-page__message,
+.organization-page__error {
+    padding: 32px 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    text-align: center;
+}
+
+.organization-page__error {
+    color: #b91c1c;
+}
+
+.organization-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+    padding: 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.organization-search__field {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 180px;
+}
+
+.organization-search__field label {
+    color: #374151;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.organization-search__field input,
+.organization-search__field select {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    color: #111827;
+    font-size: 14px;
+}
+
+.organization-search__field input:focus,
+.organization-search__field select:focus {
+    outline: 2px solid #93c5fd;
+    outline-offset: 1px;
+    border-color: #2563eb;
+}
+
+.organization-search__actions {
+    display: flex;
+    gap: 8px;
+}
+
+.organization-search__actions button {
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    color: #374151;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.organization-search__actions button:first-child {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+}
+
+.organization-list__wrapper {
+    overflow-x: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.organization-list {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+.organization-list th,
+.organization-list td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    font-size: 14px;
+}
+
+.organization-list th {
+    background: #f9fafb;
+    color: #4b5563;
+    font-weight: 600;
+}
+
+.organization-list tbody tr {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.organization-list tbody tr:hover {
+    background: #f3f4f6;
+}
+
+.organization-list tbody tr:focus {
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+}
+
+.organization-list tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.organization-list__empty {
+    padding: 48px 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    color: #6b7280;
+    text-align: center;
+    font-size: 14px;
+}
+
+.organization-status {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.organization-status--active {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.organization-status--inactive {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+@media (max-width: 768px) {
+    .organization-page {
+        padding: 16px;
+    }
+
+    .organization-page__header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .organization-search {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .organization-search__field {
+        min-width: 100%;
+    }
+
+    .organization-search__actions button {
+        flex: 1;
+    }
+}

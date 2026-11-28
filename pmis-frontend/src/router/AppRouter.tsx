@@ -25,6 +25,11 @@ import CompanyDetailPage from "../features/company/pages/CompanyDetailPage";
 import CompanyFormPage from "../features/company/pages/CompanyFormPage";
 import CompanyRolePage from "../features/company/pages/CompanyRolePage";
 
+import OrganizationPage from "../features/organization/pages/OrganizationPage";
+import OrganizationDetailPage from "../features/organization/pages/OrganizationDetailPage";
+import OrganizationCreatePage from "../features/organization/pages/OrganizationCreatePage";
+import OrganizationEditPage from "../features/organization/pages/OrganizationEditPage";
+
 import OperationPage from "../features/operation/pages/OperationPage";
 import OperationFormPage from "../features/operation/pages/OperationFormPage";
 import OperationDetailPage from "../features/operation/pages/OperationDetailPage";
@@ -72,6 +77,10 @@ import ProjectOperationHandoverPage from "../features/projectoperation/pages/Pro
  * - /company/:companyId/detail     Company Detail
  * - /company/:companyId/edit       Company Edit
  * - /company/:companyId/roles      Company Role Management
+ * - /company/:companyId/organizations Organization List
+ * - /company/:companyId/organization/create Organization Create
+ * - /company/:companyId/organization/:organizationId Organization Detail
+ * - /company/:companyId/organization/:organizationId/edit Organization Edit
  * - /operation                     Operation List
  * - /operation/create              Operation Create
  * - /operation/:operationId/detail Operation Detail
@@ -277,6 +286,54 @@ function AppRouter() {
               path="/company/:companyId/roles"
               element={
                 <CompanyRolePage />
+              }
+            />
+
+
+            {/* =========================================
+                Organization List
+                ========================================= */}
+
+            <Route
+              path="/company/:companyId/organizations"
+              element={
+                <OrganizationPage />
+              }
+            />
+
+
+            {/* =========================================
+                Organization Create
+                ========================================= */}
+
+            <Route
+              path="/company/:companyId/organization/create"
+              element={
+                <OrganizationCreatePage />
+              }
+            />
+
+
+            {/* =========================================
+                Organization Detail
+                ========================================= */}
+
+            <Route
+              path="/company/:companyId/organization/:organizationId"
+              element={
+                <OrganizationDetailPage />
+              }
+            />
+
+
+            {/* =========================================
+                Organization Edit
+                ========================================= */}
+
+            <Route
+              path="/company/:companyId/organization/:organizationId/edit"
+              element={
+                <OrganizationEditPage />
               }
             />
 
