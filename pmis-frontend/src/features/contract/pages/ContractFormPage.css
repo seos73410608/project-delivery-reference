@@ -1,0 +1,20 @@
+.contract-form-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.contract-form-page__error {
+    padding: 12px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 14px;
+}
+
+@media (max-width: 768px) {
+    .contract-form-page {
+        gap: 18px;
+    }
+}

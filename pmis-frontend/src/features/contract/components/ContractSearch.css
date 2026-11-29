@@ -1,0 +1,84 @@
+.contract-search {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.contract-search__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.contract-search__field label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.contract-search__field input,
+.contract-search__field select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.contract-search__field input:focus,
+.contract-search__field select:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgb(37 99 235 / 12%);
+}
+
+.contract-search__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.contract-search__actions button {
+  min-width: 88px;
+  padding: 9px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.contract-search__actions button:first-child {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.contract-search__actions button:hover {
+  opacity: 0.85;
+}
+
+@media (max-width: 640px) {
+  .contract-search {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
+  .contract-search__actions {
+    grid-column: 1;
+  }
+}
