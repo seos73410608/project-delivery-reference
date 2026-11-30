@@ -1,0 +1,93 @@
+.contract-party-list {
+  width: 100%;
+}
+
+.contract-party-list__error {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.contract-party-list__table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.contract-party-list__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.contract-party-list__table th,
+.contract-party-list__table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.contract-party-list__table th {
+  background: #f9fafb;
+  color: #4b5563;
+  font-weight: 600;
+}
+
+.contract-party-list__table td {
+  color: #374151;
+}
+
+.contract-party-list__table tbody tr:hover {
+  background: #f9fafb;
+}
+
+.contract-party-list__status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.contract-party-list__status--active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.contract-party-list__status--closed {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.contract-party-list__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.contract-party-list__actions .button {
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .contract-party-list__table {
+    font-size: 12px;
+  }
+
+  .contract-party-list__table th,
+  .contract-party-list__table td {
+    padding: 10px;
+  }
+
+  .contract-party-list__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

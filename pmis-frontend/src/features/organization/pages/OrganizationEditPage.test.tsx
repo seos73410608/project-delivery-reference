@@ -1,3 +1,4 @@
+
 import {
   beforeEach,
   describe,
@@ -235,7 +236,9 @@ describe('OrganizationEditPage', () => {
 
     const nameInput = screen.getByLabelText(/조직명/);
 
-    expect(nameInput).toHaveValue('개발본부');
+    await waitFor(() => {
+      expect(nameInput).toHaveValue('개발본부');
+    });
 
     await user.clear(nameInput);
     await user.type(nameInput, '플랫폼 개발본부');

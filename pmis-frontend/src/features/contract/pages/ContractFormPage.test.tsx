@@ -1,3 +1,4 @@
+
 import {
   beforeEach,
   describe,
@@ -658,11 +659,25 @@ describe('ContractFormPage', () => {
 
     renderPage();
 
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText(/계약명/),
+      ).toHaveValue('PMIS 구축 계약');
+
+      expect(
+        screen.getByLabelText(/계약 시작일/),
+      ).toHaveValue('2026-01-01');
+    });
+
     fireEvent.click(
-      await screen.findByRole('button', {
+      screen.getByRole('button', {
         name: '변경 사항 저장',
       }),
     );
+
+    await waitFor(() => {
+      expect(updateContract).toHaveBeenCalled();
+    });
 
     expect(
       await screen.findByRole('alert'),

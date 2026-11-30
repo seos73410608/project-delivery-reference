@@ -30,6 +30,10 @@ import OrganizationDetailPage from "../features/organization/pages/OrganizationD
 import OrganizationCreatePage from "../features/organization/pages/OrganizationCreatePage";
 import OrganizationEditPage from "../features/organization/pages/OrganizationEditPage";
 
+import ContractPage from "../features/contract/pages/ContractPage";
+import ContractDetailPage from "../features/contract/pages/ContractDetailPage";
+import ContractFormPage from "../features/contract/pages/ContractFormPage";
+
 import OperationPage from "../features/operation/pages/OperationPage";
 import OperationFormPage from "../features/operation/pages/OperationFormPage";
 import OperationDetailPage from "../features/operation/pages/OperationDetailPage";
@@ -81,6 +85,10 @@ import ProjectOperationHandoverPage from "../features/projectoperation/pages/Pro
  * - /company/:companyId/organization/create Organization Create
  * - /company/:companyId/organization/:organizationId Organization Detail
  * - /company/:companyId/organization/:organizationId/edit Organization Edit
+ * - /contract                      Contract List
+ * - /contract/create               Contract Create
+ * - /contract/:contractId/detail   Contract Detail
+ * - /contract/:contractId/edit     Contract Edit
  * - /operation                     Operation List
  * - /operation/create              Operation Create
  * - /operation/:operationId/detail Operation Detail
@@ -334,6 +342,54 @@ function AppRouter() {
               path="/company/:companyId/organization/:organizationId/edit"
               element={
                 <OrganizationEditPage />
+              }
+            />
+
+
+            {/* =========================================
+                Contract List
+                ========================================= */}
+
+            <Route
+              path="/contract"
+              element={
+                <ContractPage />
+              }
+            />
+
+
+            {/* =========================================
+                Contract Create
+                ========================================= */}
+
+            <Route
+              path="/contract/create"
+              element={
+                <ContractFormPage />
+              }
+            />
+
+
+            {/* =========================================
+                Contract Detail
+                ========================================= */}
+
+            <Route
+              path="/contract/:contractId/detail"
+              element={
+                <ContractDetailPage />
+              }
+            />
+
+
+            {/* =========================================
+                Contract Edit
+                ========================================= */}
+
+            <Route
+              path="/contract/:contractId/edit"
+              element={
+                <ContractFormPage />
               }
             />
 
