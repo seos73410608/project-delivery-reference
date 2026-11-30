@@ -1,3 +1,4 @@
+
 import apiClient from '@/api/client';
 
 import type {
@@ -44,7 +45,12 @@ export const getCompanies = async (
     ApiResponse<CompanyPageResponse>
   >(
     COMPANY_API,
-    { params },
+    {
+      params,
+      paramsSerializer: {
+        indexes: null,
+      },
+    },
   );
 
   return response.data.data;

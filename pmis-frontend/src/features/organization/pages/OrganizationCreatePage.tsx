@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
+
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
 
 import { getApiErrorMessage } from '@/api/error';
 
@@ -20,9 +29,16 @@ import './OrganizationPage.css';
 
 export default function OrganizationCreatePage() {
   const navigate = useNavigate();
+  const location = useLocation();
+
   const { companyId: companyIdParam } = useParams();
 
   const companyId = Number(companyIdParam);
+
+  const returnPath =
+    typeof location.state?.from === 'string'
+      ? location.state.from
+      : `/company/${companyId}/organizations`;
 
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,6 +85,11 @@ export default function OrganizationCreatePage() {
 
       navigate(
         `/company/${companyId}/organization/${created.id}`,
+        {
+          state: {
+            from: returnPath,
+          },
+        },
       );
     } catch (err) {
       setError(getApiErrorMessage(err, '조직 등록에 실패했습니다.'));
@@ -78,7 +99,7 @@ export default function OrganizationCreatePage() {
   };
 
   const handleCancel = () => {
-    navigate(`/company/${companyId}/organizations`);
+    navigate(returnPath);
   };
 
   if (loading) {

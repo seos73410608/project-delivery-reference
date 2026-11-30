@@ -5,6 +5,7 @@ import {
 } from 'react';
 
 import {
+  useLocation,
   useNavigate,
   useParams,
 } from 'react-router-dom';
@@ -31,6 +32,7 @@ import './OrganizationDetailPage.css';
 
 const OrganizationDetailPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { companyId, organizationId } = useParams<{
     companyId: string;
@@ -41,6 +43,11 @@ const OrganizationDetailPage = () => {
 
   const parsedCompanyId = Number(companyId);
   const parsedOrganizationId = Number(organizationId);
+
+  const returnPath =
+    typeof location.state?.from === 'string'
+      ? location.state.from
+      : `/company/${parsedCompanyId}/organizations`;
 
   const [organization, setOrganization] =
     useState<Organization | null>(null);
@@ -93,11 +100,16 @@ const OrganizationDetailPage = () => {
   const handleEdit = () => {
     navigate(
       `/company/${parsedCompanyId}/organization/${parsedOrganizationId}/edit`,
+      {
+        state: {
+          from: returnPath,
+        },
+      },
     );
   };
 
   const handleBack = () => {
-    navigate(`/company/${parsedCompanyId}/organizations`);
+    navigate(returnPath);
   };
 
   const handleStatusChange = async (

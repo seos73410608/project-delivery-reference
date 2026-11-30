@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
+
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
 
 import { getApiErrorMessage } from '@/api/error';
 
@@ -21,6 +30,8 @@ import './OrganizationPage.css';
 
 export default function OrganizationEditPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+
   const {
     companyId: companyIdParam,
     organizationId: organizationIdParam,
@@ -28,6 +39,11 @@ export default function OrganizationEditPage() {
 
   const companyId = Number(companyIdParam);
   const organizationId = Number(organizationIdParam);
+
+  const returnPath =
+    typeof location.state?.from === 'string'
+      ? location.state.from
+      : `/company/${companyId}/organizations`;
 
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
@@ -91,6 +107,11 @@ export default function OrganizationEditPage() {
 
       navigate(
         `/company/${companyId}/organization/${organizationId}`,
+        {
+          state: {
+            from: returnPath,
+          },
+        },
       );
     } catch (err) {
       setError(getApiErrorMessage(err, '조직 수정에 실패했습니다.'));
@@ -102,6 +123,11 @@ export default function OrganizationEditPage() {
   const handleCancel = () => {
     navigate(
       `/company/${companyId}/organization/${organizationId}`,
+      {
+        state: {
+          from: returnPath,
+        },
+      },
     );
   };
 

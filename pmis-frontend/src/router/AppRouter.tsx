@@ -26,6 +26,7 @@ import CompanyFormPage from "../features/company/pages/CompanyFormPage";
 import CompanyRolePage from "../features/company/pages/CompanyRolePage";
 
 import OrganizationPage from "../features/organization/pages/OrganizationPage";
+import OrganizationManagementPage from "../features/organization/pages/OrganizationManagementPage";
 import OrganizationDetailPage from "../features/organization/pages/OrganizationDetailPage";
 import OrganizationCreatePage from "../features/organization/pages/OrganizationCreatePage";
 import OrganizationEditPage from "../features/organization/pages/OrganizationEditPage";
@@ -78,9 +79,10 @@ import ProjectOperationHandoverPage from "../features/projectoperation/pages/Pro
  * - /project/:projectId/edit       Project Edit
  * - /company                       Company List
  * - /company/create                Company Create
- * - /company/:companyId/detail     Company Detail
- * - /company/:companyId/edit       Company Edit
- * - /company/:companyId/roles      Company Role Management
+ * - /company/:companyId/detail    Company Detail
+ * - /company/:companyId/edit      Company Edit
+ * - /company/:companyId/roles     Company Role Management
+ * - /organization                  Organization Management
  * - /company/:companyId/organizations Organization List
  * - /company/:companyId/organization/create Organization Create
  * - /company/:companyId/organization/:organizationId Organization Detail
@@ -299,7 +301,19 @@ function AppRouter() {
 
 
             {/* =========================================
-                Organization List
+                Organization Management
+                ========================================= */}
+
+            <Route
+              path="/organization"
+              element={
+                <OrganizationManagementPage />
+              }
+            />
+
+
+            {/* =========================================
+                Company-scoped Organization List
                 ========================================= */}
 
             <Route

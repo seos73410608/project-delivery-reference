@@ -5,6 +5,7 @@
     padding: 24px;
 }
 
+/* 기존 회사별 조직 관리 헤더 */
 .organization-page__header {
     display: flex;
     align-items: center;
@@ -60,6 +61,7 @@
     color: #b91c1c;
 }
 
+/* 검색 영역 */
 .organization-search {
     display: flex;
     flex-wrap: wrap;
@@ -127,6 +129,7 @@
     color: #fff;
 }
 
+/* 조직 목록 */
 .organization-list__wrapper {
     overflow-x: auto;
     border: 1px solid #e5e7eb;
@@ -182,6 +185,7 @@
     font-size: 14px;
 }
 
+/* 조직 상태 */
 .organization-status {
     display: inline-block;
     padding: 4px 8px;
@@ -200,12 +204,194 @@
     color: #6b7280;
 }
 
+/* 통합 조직 관리 페이지 헤더 */
+.organization-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.organization-page-header h1 {
+    margin: 0;
+    color: #111827;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.organization-page-header p {
+    margin: 8px 0 0;
+    color: #6b7280;
+    font-size: 14px;
+}
+
+/* 회사 선택 영역 */
+.organization-search-section {
+    padding: 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.organization-company-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 480px;
+}
+
+.organization-company-selector label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #374151;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.organization-company-selector select {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    color: #111827;
+    font-size: 14px;
+}
+
+.organization-company-selector select:focus {
+    outline: 2px solid #93c5fd;
+    outline-offset: 1px;
+    border-color: #2563eb;
+}
+
+.organization-company-selector select:disabled {
+    background: #f9fafb;
+    color: #9ca3af;
+    cursor: not-allowed;
+}
+
+/* 선택 회사 및 조직 목록 헤더 */
+.organization-management-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.organization-management-heading h2 {
+    margin: 0;
+    color: #111827;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.organization-management-heading p {
+    margin: 6px 0 0;
+    color: #6b7280;
+    font-size: 13px;
+}
+
+.organization-create-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid #2563eb;
+    border-radius: 6px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.organization-create-button:hover {
+    background: #1d4ed8;
+}
+
+/* 통합 관리 화면의 오류 및 로딩 */
+.organization-error,
+.organization-loading {
+    padding: 24px 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    text-align: center;
+    font-size: 14px;
+}
+
+.organization-error {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.organization-loading {
+    color: #6b7280;
+}
+
+/* 회사 미선택 및 데이터 없음 */
+.organization-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 48px 24px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    color: #6b7280;
+    text-align: center;
+}
+
+.organization-empty-state>svg {
+    color: #9ca3af;
+}
+
+.organization-empty-state h2 {
+    margin: 0;
+    color: #374151;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.organization-empty-state p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.organization-empty-state button {
+    min-height: 40px;
+    margin-top: 8px;
+    padding: 0 16px;
+    border: 1px solid #2563eb;
+    border-radius: 6px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.organization-empty-state button:hover {
+    background: #1d4ed8;
+}
+
+/* 반응형 */
 @media (max-width: 768px) {
     .organization-page {
         padding: 16px;
     }
 
-    .organization-page__header {
+    .organization-page__header,
+    .organization-page-header {
         align-items: flex-start;
         flex-direction: column;
     }
@@ -221,5 +407,18 @@
 
     .organization-search__actions button {
         flex: 1;
+    }
+
+    .organization-management-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .organization-create-button {
+        width: 100%;
+    }
+
+    .organization-company-selector {
+        max-width: none;
     }
 }

@@ -1,3 +1,4 @@
+
 import {
   useCallback,
   useEffect,
@@ -6,6 +7,10 @@ import {
 } from 'react';
 
 import { useNavigate } from 'react-router-dom';
+
+import { Plus } from 'lucide-react';
+
+import { useAuth } from '@/features/auth/context/AuthProvider';
 
 import CompanyList from '../components/CompanyList';
 import CompanySearch from '../components/CompanySearch';
@@ -36,6 +41,10 @@ const INITIAL_SEARCH_PARAMS: CompanySearchParams = {
 function CompanyPage() {
 
   const navigate = useNavigate();
+
+  const { user } = useAuth();
+
+  const isAdmin = user?.role === 'ROLE_ADMIN';
 
   const requestSequenceRef = useRef(0);
 
@@ -131,6 +140,20 @@ function CompanyPage() {
     };
 
   }, [fetchCompanies]);
+
+
+  /**
+   * 회사 등록 화면 이동
+   */
+  const handleCreate = () => {
+
+    if (!isAdmin) {
+      return;
+    }
+
+    navigate('/company/create');
+
+  };
 
 
   /**
@@ -240,6 +263,17 @@ function CompanyPage() {
             </span>
 
           </div>
+
+          {isAdmin && (
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={handleCreate}
+            >
+              <Plus size={16} />
+              회사 등록
+            </button>
+          )}
 
         </div>
 
