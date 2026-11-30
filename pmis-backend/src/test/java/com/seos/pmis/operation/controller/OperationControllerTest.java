@@ -9,6 +9,9 @@ import com.seos.pmis.auth.security.jwt.JwtProvider;
 import com.seos.pmis.auth.service.CustomUserDetailsService;
 import com.seos.pmis.auth.service.UserSessionService;
 import com.seos.pmis.config.security.SecurityConfig;
+import com.seos.pmis.operation.dto.request.OperationParticipantCloseRequest;
+import com.seos.pmis.operation.dto.request.OperationParticipantCreateRequest;
+import com.seos.pmis.operation.dto.request.OperationParticipantPrimaryChangeRequest;
 import com.seos.pmis.operation.dto.response.OperationParticipantResponse;
 import com.seos.pmis.operation.dto.response.OperationResponse;
 import com.seos.pmis.operation.entity.OperationParticipantRole;
@@ -33,6 +36,7 @@ import java.util.List;
 
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -129,6 +133,7 @@ class OperationControllerTest {
         )).willReturn(createResponse());
 
         mockMvc.perform(post("/api/operations")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -168,6 +173,7 @@ class OperationControllerTest {
     void create_forbidden() throws Exception {
 
         mockMvc.perform(post("/api/operations")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -188,6 +194,7 @@ class OperationControllerTest {
     void create_invalidOperationCode() throws Exception {
 
         mockMvc.perform(post("/api/operations")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -206,6 +213,7 @@ class OperationControllerTest {
     void create_invalidOperationType() throws Exception {
 
         mockMvc.perform(post("/api/operations")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -216,6 +224,91 @@ class OperationControllerTest {
                 .andExpect(status().isBadRequest());
 
         then(operationService).shouldHaveNoInteractions();
+    }
+
+    // ---------------------------------------------------------------------
+    // Create participant
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("ADMIN은 운영 서비스 참여자를 등록할 수 있다.")
+    @WithMockUser(roles = "ADMIN")
+    void createParticipant_success() throws Exception {
+
+        given(participantService.createParticipant(
+                org.mockito.ArgumentMatchers.eq(OPERATION_ID),
+                org.mockito.ArgumentMatchers.any(OperationParticipantCreateRequest.class)
+        )).willReturn(createParticipantResponse());
+
+        mockMvc.perform(post(
+                        "/api/operations/{id}/participants",
+                        OPERATION_ID
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "companyId": 10,
+                                    "organizationId": 20,
+                                    "role": "OPERATOR",
+                                    "primary": true,
+                                    "effectiveFrom": "2026-01-01",
+                                    "description": "운영 담당"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(100))
+                .andExpect(jsonPath("$.data.role").value("OPERATOR"));
+
+        then(participantService).should().createParticipant(
+                org.mockito.ArgumentMatchers.eq(OPERATION_ID),
+                org.mockito.ArgumentMatchers.any(OperationParticipantCreateRequest.class)
+        );
+    }
+
+    @Test
+    @DisplayName("USER는 운영 서비스 참여자를 등록할 수 없다.")
+    @WithMockUser(roles = "USER")
+    void createParticipant_forbidden() throws Exception {
+
+        mockMvc.perform(post(
+                        "/api/operations/{id}/participants",
+                        OPERATION_ID
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "companyId": 10,
+                                    "role": "OPERATOR",
+                                    "effectiveFrom": "2026-01-01"
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+
+        then(participantService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("필수 참여자 등록 정보가 없으면 400을 반환한다.")
+    @WithMockUser(roles = "ADMIN")
+    void createParticipant_invalidRequest() throws Exception {
+
+        mockMvc.perform(post(
+                        "/api/operations/{id}/participants",
+                        OPERATION_ID
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "role": "OPERATOR"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        then(participantService).shouldHaveNoInteractions();
     }
 
     // ---------------------------------------------------------------------
@@ -390,7 +483,299 @@ class OperationControllerTest {
     }
 
     // ---------------------------------------------------------------------
-    // Read all
+    // Read all participants
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("USER는 운영 서비스의 전체 참여자 목록을 조회할 수 있다.")
+    @WithMockUser(roles = "USER")
+    void getParticipants_success() throws Exception {
+
+        given(participantService.getParticipants(OPERATION_ID))
+                .willReturn(List.of(createParticipantResponse()));
+
+        mockMvc.perform(get(
+                        "/api/operations/{id}/participants/all",
+                        OPERATION_ID
+                ))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].id").value(100))
+                .andExpect(jsonPath("$.data[0].role").value("OPERATOR"))
+                .andExpect(jsonPath("$.data[0].primary").value(true));
+
+        then(participantService).should().getParticipants(OPERATION_ID);
+    }
+
+    @Test
+    @DisplayName("전체 참여자가 없으면 빈 목록을 반환한다.")
+    @WithMockUser(roles = "USER")
+    void getParticipants_empty() throws Exception {
+
+        given(participantService.getParticipants(OPERATION_ID))
+                .willReturn(List.of());
+
+        mockMvc.perform(get(
+                        "/api/operations/{id}/participants/all",
+                        OPERATION_ID
+                ))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.length()").value(0));
+
+        then(participantService).should().getParticipants(OPERATION_ID);
+    }
+
+    @Test
+    @DisplayName("USER보다 낮은 권한은 전체 참여자를 조회할 수 없다.")
+    @WithMockUser(roles = "GUEST")
+    void getParticipants_forbidden() throws Exception {
+
+        mockMvc.perform(get(
+                        "/api/operations/{id}/participants/all",
+                        OPERATION_ID
+                ))
+                .andExpect(status().isForbidden());
+
+        then(participantService).shouldHaveNoInteractions();
+    }
+
+    // ---------------------------------------------------------------------
+    // Change participant primary
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("ADMIN은 운영 서비스 참여자의 대표 여부를 변경할 수 있다.")
+    @WithMockUser(roles = "ADMIN")
+    void changeParticipantPrimary_success() throws Exception {
+
+        given(participantService.changePrimary(
+                org.mockito.ArgumentMatchers.eq(OPERATION_ID),
+                org.mockito.ArgumentMatchers.eq(100L),
+                org.mockito.ArgumentMatchers.any(OperationParticipantPrimaryChangeRequest.class)
+        )).willReturn(createParticipantResponse());
+
+        mockMvc.perform(patch(
+                        "/api/operations/{id}/participants/{participantId}/primary",
+                        OPERATION_ID,
+                        100L
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "primary": true
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(100))
+                .andExpect(jsonPath("$.data.primary").value(true));
+
+        then(participantService).should().changePrimary(
+                org.mockito.ArgumentMatchers.eq(OPERATION_ID),
+                org.mockito.ArgumentMatchers.eq(100L),
+                org.mockito.ArgumentMatchers.any(OperationParticipantPrimaryChangeRequest.class)
+        );
+    }
+
+    @Test
+    @DisplayName("USER는 운영 서비스 참여자의 대표 여부를 변경할 수 없다.")
+    @WithMockUser(roles = "USER")
+    void changeParticipantPrimary_forbidden() throws Exception {
+
+        mockMvc.perform(patch(
+                        "/api/operations/{id}/participants/{participantId}/primary",
+                        OPERATION_ID,
+                        100L
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "primary": true
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+
+        then(participantService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("대표 여부가 없으면 400을 반환한다.")
+    @WithMockUser(roles = "ADMIN")
+    void changeParticipantPrimary_invalidRequest() throws Exception {
+
+        mockMvc.perform(patch(
+                        "/api/operations/{id}/participants/{participantId}/primary",
+                        OPERATION_ID,
+                        100L
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        then(participantService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 참여자의 대표 여부를 변경하면 404를 반환한다.")
+    @WithMockUser(roles = "ADMIN")
+    void changeParticipantPrimary_notFound() throws Exception {
+
+        given(participantService.changePrimary(
+                org.mockito.ArgumentMatchers.eq(OPERATION_ID),
+                org.mockito.ArgumentMatchers.eq(999L),
+                org.mockito.ArgumentMatchers.any(OperationParticipantPrimaryChangeRequest.class)
+        )).willThrow(new BusinessException(
+                OperationErrorCode.OPERATION_PARTICIPANT_NOT_FOUND
+        ));
+
+        mockMvc.perform(patch(
+                        "/api/operations/{id}/participants/{participantId}/primary",
+                        OPERATION_ID,
+                        999L
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "primary": true
+                                }
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("PMIS_OPERATION_006"));
+
+        then(participantService).should().changePrimary(
+                org.mockito.ArgumentMatchers.eq(OPERATION_ID),
+                org.mockito.ArgumentMatchers.eq(999L),
+                org.mockito.ArgumentMatchers.any(OperationParticipantPrimaryChangeRequest.class)
+        );
+    }
+
+    // ---------------------------------------------------------------------
+    // Close participant
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("ADMIN은 운영 서비스 참여를 종료할 수 있다.")
+    @WithMockUser(roles = "ADMIN")
+    void closeParticipant_success() throws Exception {
+
+        given(participantService.closeParticipant(
+                org.mockito.ArgumentMatchers.eq(OPERATION_ID),
+                org.mockito.ArgumentMatchers.eq(100L),
+                org.mockito.ArgumentMatchers.any(OperationParticipantCloseRequest.class)
+        )).willReturn(createParticipantResponse());
+
+        mockMvc.perform(patch(
+                        "/api/operations/{id}/participants/{participantId}/close",
+                        OPERATION_ID,
+                        100L
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "effectiveTo": "2026-12-31"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(100));
+
+        then(participantService).should().closeParticipant(
+                org.mockito.ArgumentMatchers.eq(OPERATION_ID),
+                org.mockito.ArgumentMatchers.eq(100L),
+                org.mockito.ArgumentMatchers.any(OperationParticipantCloseRequest.class)
+        );
+    }
+
+    @Test
+    @DisplayName("USER는 운영 서비스 참여를 종료할 수 없다.")
+    @WithMockUser(roles = "USER")
+    void closeParticipant_forbidden() throws Exception {
+
+        mockMvc.perform(patch(
+                        "/api/operations/{id}/participants/{participantId}/close",
+                        OPERATION_ID,
+                        100L
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "effectiveTo": "2026-12-31"
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+
+        then(participantService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("참여 종료일이 없으면 400을 반환한다.")
+    @WithMockUser(roles = "ADMIN")
+    void closeParticipant_invalidRequest() throws Exception {
+
+        mockMvc.perform(patch(
+                        "/api/operations/{id}/participants/{participantId}/close",
+                        OPERATION_ID,
+                        100L
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        then(participantService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 참여자를 종료하면 404를 반환한다.")
+    @WithMockUser(roles = "ADMIN")
+    void closeParticipant_notFound() throws Exception {
+
+        given(participantService.closeParticipant(
+                org.mockito.ArgumentMatchers.eq(OPERATION_ID),
+                org.mockito.ArgumentMatchers.eq(999L),
+                org.mockito.ArgumentMatchers.any(OperationParticipantCloseRequest.class)
+        )).willThrow(new BusinessException(
+                OperationErrorCode.OPERATION_PARTICIPANT_NOT_FOUND
+        ));
+
+        mockMvc.perform(patch(
+                        "/api/operations/{id}/participants/{participantId}/close",
+                        OPERATION_ID,
+                        999L
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "effectiveTo": "2026-12-31"
+                                }
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("PMIS_OPERATION_006"));
+
+        then(participantService).should().closeParticipant(
+                org.mockito.ArgumentMatchers.eq(OPERATION_ID),
+                org.mockito.ArgumentMatchers.eq(999L),
+                org.mockito.ArgumentMatchers.any(OperationParticipantCloseRequest.class)
+        );
+    }
+
+    // ---------------------------------------------------------------------
+    // Read all operations
     // ---------------------------------------------------------------------
 
     @Test

@@ -1,7 +1,11 @@
+
 package com.seos.pmis.operation.controller;
 
 import com.seos.common.response.ApiResponse;
 import com.seos.pmis.operation.dto.request.OperationCreateRequest;
+import com.seos.pmis.operation.dto.request.OperationParticipantCloseRequest;
+import com.seos.pmis.operation.dto.request.OperationParticipantCreateRequest;
+import com.seos.pmis.operation.dto.request.OperationParticipantPrimaryChangeRequest;
 import com.seos.pmis.operation.dto.request.OperationStatusChangeRequest;
 import com.seos.pmis.operation.dto.request.OperationUpdateRequest;
 import com.seos.pmis.operation.dto.response.OperationParticipantResponse;
@@ -114,6 +118,83 @@ public class OperationController {
                         id,
                         plannedHandoverDate
                 )
+        );
+    }
+
+    /**
+     * 전체 참여자 이력 조회
+     */
+    @Operation(
+            summary = "전체 참여자 이력 조회",
+            description = "역할 및 대표 여부 순서로 전체 참여자 이력을 조회합니다."
+    )
+    @PreAuthorize("hasRole('USER')")
+    @GetMapping("/{id}/participants/all")
+    public ApiResponse<List<OperationParticipantResponse>> getParticipants(
+            @PathVariable Long id
+    ) {
+        return ApiResponse.success(
+                participantService.getParticipants(id)
+        );
+    }
+
+    /**
+     * 참여자 등록
+     */
+    @Operation(
+            summary = "운영 참여자 등록",
+            description = "운영 서비스에 회사 또는 조직 참여자를 등록합니다."
+    )
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/{id}/participants")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<OperationParticipantResponse> createParticipant(
+            @PathVariable Long id,
+            @Valid @RequestBody OperationParticipantCreateRequest request
+    ) {
+        return ApiResponse.success(
+                "운영 참여자가 등록되었습니다.",
+                participantService.createParticipant(id, request)
+        );
+    }
+
+    /**
+     * 대표 참여자 변경
+     */
+    @Operation(
+            summary = "대표 참여자 변경",
+            description = "동일 역할의 대표 참여자를 변경하거나 해제합니다."
+    )
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/{id}/participants/{participantId}/primary")
+    public ApiResponse<OperationParticipantResponse> changeParticipantPrimary(
+            @PathVariable Long id,
+            @PathVariable Long participantId,
+            @Valid @RequestBody OperationParticipantPrimaryChangeRequest request
+    ) {
+        return ApiResponse.success(
+                "대표 참여자 여부가 변경되었습니다.",
+                participantService.changePrimary(id, participantId, request)
+        );
+    }
+
+    /**
+     * 참여 종료
+     */
+    @Operation(
+            summary = "운영 참여 종료",
+            description = "참여자의 유효 종료일을 지정하여 참여를 종료합니다."
+    )
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/{id}/participants/{participantId}/close")
+    public ApiResponse<OperationParticipantResponse> closeParticipant(
+            @PathVariable Long id,
+            @PathVariable Long participantId,
+            @Valid @RequestBody OperationParticipantCloseRequest request
+    ) {
+        return ApiResponse.success(
+                "운영 참여가 종료되었습니다.",
+                participantService.closeParticipant(id, participantId, request)
         );
     }
 

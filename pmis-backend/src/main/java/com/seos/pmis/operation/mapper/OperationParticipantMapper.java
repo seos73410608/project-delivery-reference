@@ -1,3 +1,4 @@
+
 package com.seos.pmis.operation.mapper;
 
 import com.seos.pmis.company.entity.Company;
@@ -19,6 +20,9 @@ public class OperationParticipantMapper {
                 .id(participant.getId())
                 .role(participant.getParticipantRole())
                 .primary(participant.isPrimary())
+                .effectiveFrom(participant.getEffectiveFrom())
+                .effectiveTo(participant.getEffectiveTo())
+                .description(participant.getDescription())
                 .company(toCompanySummary(company))
                 .organization(toOrganizationSummary(organization))
                 .build();
