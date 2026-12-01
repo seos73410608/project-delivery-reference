@@ -24,6 +24,15 @@ vi.mock('react-router-dom', async (importOriginal) => {
   };
 });
 
+vi.mock('@/features/auth/context/AuthProvider', () => ({
+  useAuth: () => ({
+    user: {
+      id: 1,
+      role: 'ROLE_ADMIN',
+    },
+  }),
+}));
+
 vi.mock('../api/companyApi', () => ({
   getCompanies: vi.fn(),
 }));

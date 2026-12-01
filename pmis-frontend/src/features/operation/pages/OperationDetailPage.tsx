@@ -29,6 +29,7 @@ import type {
 } from "../types/operation";
 
 import OperationDetail from "../components/OperationDetail";
+import OperationParticipantList from "../components/OperationParticipantList";
 
 import "./OperationDetailPage.css";
 
@@ -336,10 +337,18 @@ function OperationDetailPage() {
             )}
 
 
-            {/* 상세 정보 */}
+            {/* 운영 상세 정보 */}
 
             <OperationDetail
                 operation={operation}
+            />
+
+
+            {/* 운영 참여자 관리 */}
+
+            <OperationParticipantList
+                operationId={operation.id}
+                isAdmin={isAdmin}
             />
 
         </div>

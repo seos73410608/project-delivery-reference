@@ -245,6 +245,11 @@ describe('OrganizationCreatePage', () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith(
         '/company/1/organization/20',
+        {
+          state: {
+            from: '/company/1/organizations',
+          },
+        },
       );
     });
 

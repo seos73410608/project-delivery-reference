@@ -1,4 +1,3 @@
-
 /**
  * Operation Type
  *
@@ -154,14 +153,60 @@ export interface OperationParticipantOrganizationSummary {
  * Operation Participant Response
  *
  * GET /api/operations/{operationId}/participants
- *
- * Optional query:
- * plannedHandoverDate
+ * GET /api/operations/{operationId}/participants/all
  */
 export interface OperationParticipantResponse {
     id: number;
     role: OperationParticipantRole;
     primary: boolean;
+    effectiveFrom: string;
+    effectiveTo: string | null;
+    description: string | null;
     company: OperationParticipantCompanySummary;
     organization: OperationParticipantOrganizationSummary | null;
+}
+
+
+/**
+ * Operation Participant Create Request
+ *
+ * POST /api/operations/{operationId}/participants
+ */
+export interface OperationParticipantCreateRequest {
+    companyId: number;
+    organizationId?: number;
+    role: OperationParticipantRole;
+    primary?: boolean;
+    effectiveFrom: string;
+    description?: string;
+}
+
+
+/**
+ * Operation Participant Primary Change Request
+ *
+ * PATCH /api/operations/{operationId}/participants/{participantId}/primary
+ */
+export interface OperationParticipantPrimaryChangeRequest {
+    primary: boolean;
+}
+
+
+/**
+ * Operation Participant Close Request
+ *
+ * PATCH /api/operations/{operationId}/participants/{participantId}/close
+ */
+export interface OperationParticipantCloseRequest {
+    effectiveTo: string;
+}
+
+
+/**
+ * Operation Participants Query
+ *
+ * GET /api/operations/{operationId}/participants
+ */
+export interface OperationParticipantsQuery {
+    plannedHandoverDate?: string;
 }

@@ -53,6 +53,7 @@ import type {
     ProjectOperationHandoverResponse,
     ProjectOperationHandoverStatus,
     ProjectOperationHandoverType,
+    HandoverParticipantSummary,
 } from "../types/projectOperationHandover";
 
 import "./ProjectOperationHandoverPage.css";
@@ -105,7 +106,7 @@ function formatDateTime(value: string | null): string {
 
 
 function getParticipantLabel(
-    participant: OperationParticipantResponse,
+    participant: HandoverParticipantSummary,
 ): string {
     const roleLabels: Record<string, string> = {
         SERVICE_OWNER: "서비스 책임자",

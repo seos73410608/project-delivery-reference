@@ -7,6 +7,9 @@ import type {
 
 import type {
   OperationCreateRequest,
+  OperationParticipantCloseRequest,
+  OperationParticipantCreateRequest,
+  OperationParticipantPrimaryChangeRequest,
   OperationParticipantResponse,
   OperationResponse,
   OperationStatusChangeRequest,
@@ -64,6 +67,10 @@ export const getOperationByCode = async (
   return response.data.data;
 };
 
+// ============================================================
+// Operation Participant Query
+// ============================================================
+
 /**
  * GET /api/operations/{operationId}/participants
  *
@@ -84,6 +91,94 @@ export const getOperationParticipants = async (
         ? { plannedHandoverDate }
         : undefined,
     },
+  );
+
+  return response.data.data;
+};
+
+/**
+ * GET /api/operations/{operationId}/participants/all
+ *
+ * 운영 참여자 전체 이력 조회
+ */
+export const getAllOperationParticipants = async (
+  operationId: number,
+): Promise<OperationParticipantResponse[]> => {
+  const response = await client.get<
+    ApiResponse<OperationParticipantResponse[]>
+  >(
+    `${OPERATION_API}/${operationId}/participants/all`,
+  );
+
+  return response.data.data;
+};
+
+// ============================================================
+// Operation Participant Create
+// ============================================================
+
+/**
+ * POST /api/operations/{operationId}/participants
+ *
+ * 운영 참여자 등록
+ */
+export const createOperationParticipant = async (
+  operationId: number,
+  request: OperationParticipantCreateRequest,
+): Promise<OperationParticipantResponse> => {
+  const response = await client.post<
+    ApiResponse<OperationParticipantResponse>
+  >(
+    `${OPERATION_API}/${operationId}/participants`,
+    request,
+  );
+
+  return response.data.data;
+};
+
+// ============================================================
+// Operation Participant Primary
+// ============================================================
+
+/**
+ * PATCH /api/operations/{operationId}/participants/{participantId}/primary
+ *
+ * 운영 참여자 주 담당 여부 변경
+ */
+export const changeOperationParticipantPrimary = async (
+  operationId: number,
+  participantId: number,
+  request: OperationParticipantPrimaryChangeRequest,
+): Promise<OperationParticipantResponse> => {
+  const response = await client.patch<
+    ApiResponse<OperationParticipantResponse>
+  >(
+    `${OPERATION_API}/${operationId}/participants/${participantId}/primary`,
+    request,
+  );
+
+  return response.data.data;
+};
+
+// ============================================================
+// Operation Participant Close
+// ============================================================
+
+/**
+ * PATCH /api/operations/{operationId}/participants/{participantId}/close
+ *
+ * 운영 참여자 종료 처리
+ */
+export const closeOperationParticipant = async (
+  operationId: number,
+  participantId: number,
+  request: OperationParticipantCloseRequest,
+): Promise<OperationParticipantResponse> => {
+  const response = await client.patch<
+    ApiResponse<OperationParticipantResponse>
+  >(
+    `${OPERATION_API}/${operationId}/participants/${participantId}/close`,
+    request,
   );
 
   return response.data.data;

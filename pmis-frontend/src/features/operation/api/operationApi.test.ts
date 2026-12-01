@@ -14,7 +14,11 @@ import type {
 } from '@/features/project/types/project';
 
 import {
+  changeOperationParticipantPrimary,
+  closeOperationParticipant,
   createOperation,
+  createOperationParticipant,
+  getAllOperationParticipants,
   getOperation,
   getOperationByCode,
   getOperationParticipants,
@@ -25,6 +29,9 @@ import {
 
 import type {
   OperationCreateRequest,
+  OperationParticipantCloseRequest,
+  OperationParticipantCreateRequest,
+  OperationParticipantPrimaryChangeRequest,
   OperationParticipantResponse,
   OperationResponse,
   OperationStatusChangeRequest,
@@ -60,6 +67,9 @@ const mockOperationParticipants: OperationParticipantResponse[] = [
     id: 10,
     role: 'OPERATOR',
     primary: true,
+    effectiveFrom: '2026-01-01',
+    effectiveTo: null,
+    description: '주 운영 담당자',
     company: {
       id: 1,
       companyCode: 'COMP-001',
@@ -75,6 +85,9 @@ const mockOperationParticipants: OperationParticipantResponse[] = [
     id: 20,
     role: 'SERVICE_PROVIDER',
     primary: false,
+    effectiveFrom: '2026-02-01',
+    effectiveTo: null,
+    description: '서비스 제공 담당자',
     company: {
       id: 2,
       companyCode: 'COMP-002',
@@ -83,6 +96,8 @@ const mockOperationParticipants: OperationParticipantResponse[] = [
     organization: null,
   },
 ];
+
+const mockParticipant = mockOperationParticipants[0];
 
 describe('operationApi', () => {
   beforeEach(() => {
@@ -163,7 +178,7 @@ describe('operationApi', () => {
   });
 
   // ============================================================
-  // Operation Participants
+  // Operation Participants Query
   // ============================================================
 
   describe('getOperationParticipants', () => {
@@ -210,6 +225,132 @@ describe('operationApi', () => {
         },
       );
       expect(result).toEqual(mockOperationParticipants);
+    });
+  });
+
+  describe('getAllOperationParticipants', () => {
+    it('운영 참여자 전체 이력을 조회한다', async () => {
+      vi.mocked(client.get).mockResolvedValue({
+        data: {
+          success: true,
+          code: 'SUCCESS',
+          data: mockOperationParticipants,
+        } satisfies ApiResponse<OperationParticipantResponse[]>,
+      });
+
+      const result = await getAllOperationParticipants(1);
+
+      expect(client.get).toHaveBeenCalledWith(
+        '/operations/1/participants/all',
+      );
+      expect(result).toEqual(mockOperationParticipants);
+    });
+  });
+
+  // ============================================================
+  // Operation Participant Create
+  // ============================================================
+
+  describe('createOperationParticipant', () => {
+    it('운영 참여자를 등록한다', async () => {
+      const request: OperationParticipantCreateRequest = {
+        companyId: 1,
+        organizationId: 11,
+        role: 'OPERATOR',
+        primary: true,
+        effectiveFrom: '2026-01-01',
+        description: '주 운영 담당자',
+      };
+
+      vi.mocked(client.post).mockResolvedValue({
+        data: {
+          success: true,
+          code: 'SUCCESS',
+          data: mockParticipant,
+        } satisfies ApiResponse<OperationParticipantResponse>,
+      });
+
+      const result = await createOperationParticipant(1, request);
+
+      expect(client.post).toHaveBeenCalledWith(
+        '/operations/1/participants',
+        request,
+      );
+      expect(result).toEqual(mockParticipant);
+    });
+  });
+
+  // ============================================================
+  // Operation Participant Primary
+  // ============================================================
+
+  describe('changeOperationParticipantPrimary', () => {
+    it('운영 참여자의 주 담당 여부를 변경한다', async () => {
+      const request: OperationParticipantPrimaryChangeRequest = {
+        primary: false,
+      };
+
+      const updatedParticipant: OperationParticipantResponse = {
+        ...mockParticipant,
+        primary: false,
+      };
+
+      vi.mocked(client.patch).mockResolvedValue({
+        data: {
+          success: true,
+          code: 'SUCCESS',
+          data: updatedParticipant,
+        } satisfies ApiResponse<OperationParticipantResponse>,
+      });
+
+      const result = await changeOperationParticipantPrimary(
+        1,
+        10,
+        request,
+      );
+
+      expect(client.patch).toHaveBeenCalledWith(
+        '/operations/1/participants/10/primary',
+        request,
+      );
+      expect(result.primary).toBe(false);
+    });
+  });
+
+  // ============================================================
+  // Operation Participant Close
+  // ============================================================
+
+  describe('closeOperationParticipant', () => {
+    it('운영 참여자를 종료 처리한다', async () => {
+      const request: OperationParticipantCloseRequest = {
+        effectiveTo: '2026-12-01',
+      };
+
+      const closedParticipant: OperationParticipantResponse = {
+        ...mockParticipant,
+        effectiveTo: '2026-12-01',
+      };
+
+      vi.mocked(client.patch).mockResolvedValue({
+        data: {
+          success: true,
+          code: 'SUCCESS',
+          data: closedParticipant,
+        } satisfies ApiResponse<OperationParticipantResponse>,
+      });
+
+      const result = await closeOperationParticipant(
+        1,
+        10,
+        request,
+      );
+
+      expect(client.patch).toHaveBeenCalledWith(
+        '/operations/1/participants/10/close',
+        request,
+      );
+      expect(result.effectiveTo).toBe('2026-12-01');
     });
   });
 

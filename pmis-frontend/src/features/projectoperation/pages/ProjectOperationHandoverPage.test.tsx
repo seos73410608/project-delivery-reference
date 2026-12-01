@@ -124,6 +124,9 @@ const mockParticipant = {
         organizationCode: "ORG-001",
         organizationName: "운영팀",
     },
+    effectiveFrom: "2026-01-01",
+    effectiveTo: null,
+    description: null,
 };
 
 
@@ -141,6 +144,9 @@ const mockNextParticipant = {
         organizationCode: "ORG-002",
         organizationName: "신규 운영팀",
     },
+    effectiveFrom: "2026-02-01",
+    effectiveTo: null,
+    description: null,
 };
 
 

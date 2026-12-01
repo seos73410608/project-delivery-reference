@@ -263,6 +263,11 @@ describe('OrganizationEditPage', () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith(
         '/company/1/organization/10',
+        {
+          state: {
+            from: '/company/1/organizations',
+          },
+        },
       );
     });
   });
@@ -315,6 +320,11 @@ describe('OrganizationEditPage', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith(
       '/company/1/organization/10',
+      {
+        state: {
+          from: '/company/1/organizations',
+        },
+      },
     );
   });
 
@@ -337,6 +347,11 @@ describe('OrganizationEditPage', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith(
       '/company/1/organization/10',
+      {
+        state: {
+          from: '/company/1/organizations',
+        },
+      },
     );
   });
 });

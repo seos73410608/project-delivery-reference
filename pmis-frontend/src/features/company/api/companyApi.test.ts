@@ -138,7 +138,12 @@ describe('companyApi', () => {
 
       expect(apiClient.get).toHaveBeenCalledWith(
         '/companies',
-        { params },
+        {
+          params,
+          paramsSerializer: {
+            indexes: null,
+          },
+        },
       );
       expect(result).toEqual(mockCompanyPage);
     });
@@ -156,7 +161,12 @@ describe('companyApi', () => {
 
       expect(apiClient.get).toHaveBeenCalledWith(
         '/companies',
-        { params: undefined },
+        {
+          params: undefined,
+          paramsSerializer: {
+            indexes: null,
+          },
+        },
       );
       expect(result).toEqual(mockCompanyPage);
     });

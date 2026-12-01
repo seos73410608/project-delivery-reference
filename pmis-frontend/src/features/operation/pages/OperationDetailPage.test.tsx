@@ -72,6 +72,22 @@ vi.mock("../components/OperationDetail", () => ({
 }));
 
 
+vi.mock("../components/OperationParticipantList", () => ({
+    default: ({
+        operationId,
+        isAdmin,
+    }: {
+        operationId: number;
+        isAdmin: boolean;
+    }) => (
+        <div data-testid="operation-participant-list">
+            <span>operationId: {operationId}</span>
+            <span>isAdmin: {String(isAdmin)}</span>
+        </div>
+    ),
+}));
+
+
 const mockOperation = {
     id: 1,
     operationCode: "OPS-2026-001",
@@ -150,6 +166,24 @@ describe("OperationDetailPage", () => {
     });
 
 
+    it("ADMIN에게 운영 참여자 컴포넌트와 운영 ID 및 권한을 전달한다", async () => {
+
+        renderPage();
+
+        expect(
+            await screen.findByTestId("operation-participant-list"),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText("operationId: 1"),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText("isAdmin: true"),
+        ).toBeInTheDocument();
+    });
+
+
     it("상세 정보를 조회하는 동안 로딩 메시지를 표시한다", () => {
 
         vi.mocked(getOperation).mockReturnValue(
@@ -195,6 +229,10 @@ describe("OperationDetailPage", () => {
         expect(
             screen.queryByTestId("operation-detail"),
         ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByTestId("operation-participant-list"),
+        ).not.toBeInTheDocument();
     });
 
 
@@ -234,6 +272,10 @@ describe("OperationDetailPage", () => {
 
         expect(
             screen.queryByTestId("operation-detail"),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByTestId("operation-participant-list"),
         ).not.toBeInTheDocument();
     });
 
@@ -291,6 +333,31 @@ describe("OperationDetailPage", () => {
             screen.getByRole("button", {
                 name: "목록으로",
             }),
+        ).toBeInTheDocument();
+    });
+
+
+    it("USER에게 운영 참여자 컴포넌트와 일반 사용자 권한을 전달한다", async () => {
+
+        mockUseAuth.mockReturnValue({
+            user: {
+                id: 2,
+                role: "ROLE_USER",
+            },
+        });
+
+        renderPage();
+
+        expect(
+            await screen.findByTestId("operation-participant-list"),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText("operationId: 1"),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText("isAdmin: false"),
         ).toBeInTheDocument();
     });
 
