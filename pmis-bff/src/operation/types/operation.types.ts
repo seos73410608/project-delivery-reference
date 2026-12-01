@@ -1,4 +1,3 @@
-
 export type OperationType =
   | "BUSINESS_SERVICE"
   | "APPLICATION_SERVICE"
@@ -75,8 +74,28 @@ export interface OperationParticipantResponse {
   id: number;
   role: OperationParticipantRole;
   primary: boolean;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  description: string | null;
   company: OperationParticipantCompanySummary;
   organization: OperationParticipantOrganizationSummary | null;
+}
+
+export interface CreateOperationParticipantRequest {
+  companyId: number;
+  organizationId?: number;
+  role: OperationParticipantRole;
+  primary?: boolean;
+  effectiveFrom: string;
+  description?: string;
+}
+
+export interface ChangeOperationParticipantPrimaryRequest {
+  primary: boolean;
+}
+
+export interface CloseOperationParticipantRequest {
+  effectiveTo: string;
 }
 
 export interface OperationParticipantsQuery {
