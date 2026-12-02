@@ -35,7 +35,7 @@ const mockCompany: Company = {
   companyName: '프리젼소프트',
   legalName: '주식회사 프리젼소프트',
   businessRegistrationNumber: '123-45-67890',
-  countryCode: 'KR',
+  countryCode: 'KOR',
   website: 'https://example.com',
   status: 'ACTIVE',
   description: '내부 법인',
@@ -95,7 +95,7 @@ describe('companyApi', () => {
       const request = {
         companyCode: 'COMP-002',
         companyName: '신규 회사',
-        countryCode: 'KR',
+        countryCode: 'KOR',
       };
 
       vi.mocked(apiClient.post).mockResolvedValue({
@@ -120,7 +120,7 @@ describe('companyApi', () => {
     it('회사 목록을 조회하고 data를 반환한다', async () => {
       const params = {
         companyName: '프리젼',
-        countryCode: 'KR',
+        countryCode: 'KOR',
         status: 'ACTIVE' as const,
         page: 0,
         size: 10,
@@ -195,7 +195,7 @@ describe('companyApi', () => {
     it('회사 정보를 수정하고 수정 결과를 반환한다', async () => {
       const request = {
         companyName: '수정된 회사명',
-        countryCode: 'KR',
+        countryCode: 'KOR',
         description: '수정된 설명',
       };
 

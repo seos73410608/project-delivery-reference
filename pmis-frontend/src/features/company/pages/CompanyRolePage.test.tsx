@@ -64,7 +64,7 @@ const mockCompany = {
   companyName: '테스트 회사',
   legalName: '테스트 회사 주식회사',
   businessRegistrationNumber: '123-45-67890',
-  countryCode: 'KR',
+  countryCode: 'KOR',
   website: null,
   status: 'ACTIVE' as const,
   description: null,
@@ -175,7 +175,7 @@ describe('CompanyRolePage', () => {
 
     expect(screen.getByText('COMP-001')).toBeInTheDocument();
     expect(screen.getByText('테스트 회사')).toBeInTheDocument();
-    expect(screen.getByText('KR')).toBeInTheDocument();
+    expect(screen.getByText('KOR')).toBeInTheDocument();
     expect(screen.getByText('활성')).toBeInTheDocument();
 
     expect(screen.getByText('CUSTOMER')).toBeInTheDocument();

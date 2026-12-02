@@ -84,7 +84,7 @@ const mockCompany: Company = {
   companyName: '테스트 회사',
   legalName: '테스트 주식회사',
   businessRegistrationNumber: '123-45-67890',
-  countryCode: 'KR',
+  countryCode: 'KOR',
   website: 'https://example.com',
   status: 'ACTIVE',
   description: '테스트 회사 설명',
@@ -297,7 +297,7 @@ describe('CompanyDetailPage', () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.getByText('KR'),
+      screen.getByText('KOR'),
     ).toBeInTheDocument();
 
     expect(

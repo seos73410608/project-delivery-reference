@@ -54,7 +54,7 @@ vi.mock('../components/CompanySearch', () => ({
         onClick={() =>
           onSearch({
             companyName: '프리젼',
-            countryCode: 'KR',
+            countryCode: 'KOR',
           })
         }
       >
@@ -100,7 +100,7 @@ const mockCompany: Company = {
   companyName: '프리젼소프트',
   legalName: '주식회사 프리젼소프트',
   businessRegistrationNumber: '123-45-67890',
-  countryCode: 'KR',
+  countryCode: 'KOR',
   website: 'https://example.com',
   status: 'ACTIVE',
   description: '내부 법인',
@@ -208,7 +208,7 @@ describe('CompanyPage', () => {
     await waitFor(() => {
       expect(getCompanies).toHaveBeenLastCalledWith({
         companyName: '프리젼',
-        countryCode: 'KR',
+        countryCode: 'KOR',
         page: 0,
         size: 10,
       });
