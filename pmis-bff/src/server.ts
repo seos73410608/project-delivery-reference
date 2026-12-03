@@ -19,6 +19,7 @@ import companyRoutes from "./company/routes/company.routes.js";
 import organizationRoutes from "./organization/routes/organization.routes.js";
 import contractRoutes from "./contract/routes/contract.routes.js";
 import contractPartyRoutes from "./contract-party/routes/contract-party.routes.js";
+import wbsRoutes from "./wbs/routes/wbs.routes.js";
 
 const app = Fastify({
   logger: true,
@@ -107,6 +108,10 @@ async function startServer(): Promise<void> {
   });
 
   await app.register(contractPartyRoutes);
+
+  await app.register(wbsRoutes, {
+    prefix: "/api",
+  });
 
   app.get("/health", async () => {
     return {
