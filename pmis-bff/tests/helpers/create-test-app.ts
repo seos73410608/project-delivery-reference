@@ -19,6 +19,7 @@ import organizationRoutes from "../../src/organization/routes/organization.route
 import contractRoutes from "../../src/contract/routes/contract.routes.js";
 import contractPartyRoutes from "../../src/contract-party/routes/contract-party.routes.js";
 import wbsRoutes from "../../src/wbs/routes/wbs.routes.js";
+import scheduleRoutes from "../../src/schedule/routes/schedule.routes.js";
 
 interface TestAppDependencies {
   sessionStore: SessionStore;
@@ -111,6 +112,10 @@ export async function createTestApp(
   await app.register(contractPartyRoutes);
 
   await app.register(wbsRoutes, {
+    prefix: "/api",
+  });
+
+  await app.register(scheduleRoutes, {
     prefix: "/api",
   });
 
