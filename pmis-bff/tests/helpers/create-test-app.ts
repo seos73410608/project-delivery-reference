@@ -23,6 +23,7 @@ import scheduleRoutes from "../../src/schedule/routes/schedule.routes.js";
 import taskRoutes from "../../src/task/routes/task.routes.js";
 import issueRoutes from "../../src/issue/routes/issue.routes.js";
 import riskRoutes from "../../src/risk/routes/risk.routes.js";
+import changeRoutes from "../../src/change/routes/change.routes.js";
 
 interface TestAppDependencies {
   sessionStore: SessionStore;
@@ -131,6 +132,10 @@ export async function createTestApp(
   });
 
   await app.register(riskRoutes, {
+    prefix: "/api",
+  });
+
+  await app.register(changeRoutes, {
     prefix: "/api",
   });
 

@@ -24,6 +24,7 @@ import scheduleRoutes from "./schedule/routes/schedule.routes.js";
 import taskRoutes from "./task/routes/task.routes.js";
 import issueRoutes from "./issue/routes/issue.routes.js";
 import riskRoutes from "./risk/routes/risk.routes.js";
+import changeRoutes from "./change/routes/change.routes.js";
 
 const app = Fastify({
   logger: true,
@@ -130,6 +131,10 @@ async function startServer(): Promise<void> {
   });
 
   await app.register(riskRoutes, {
+    prefix: "/api",
+  });
+
+  await app.register(changeRoutes, {
     prefix: "/api",
   });
 
