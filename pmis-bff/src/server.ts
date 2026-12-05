@@ -22,6 +22,7 @@ import contractPartyRoutes from "./contract-party/routes/contract-party.routes.j
 import wbsRoutes from "./wbs/routes/wbs.routes.js";
 import scheduleRoutes from "./schedule/routes/schedule.routes.js";
 import taskRoutes from "./task/routes/task.routes.js";
+import issueRoutes from "./issue/routes/issue.routes.js";
 
 const app = Fastify({
   logger: true,
@@ -120,6 +121,10 @@ async function startServer(): Promise<void> {
   });
 
   await app.register(taskRoutes, {
+    prefix: "/api",
+  });
+
+  await app.register(issueRoutes, {
     prefix: "/api",
   });
 
