@@ -1,5 +1,6 @@
 ﻿import Fastify from "fastify";
 import cookie from "@fastify/cookie";
+import multipart from "@fastify/multipart";
 import type { AuthService } from "../../src/auth/services/auth.service.js";
 import type { SessionStore } from "../../src/auth/session/session-store.js";
 import type { BffSession } from "../../src/auth/session/session.types.js";
@@ -24,6 +25,7 @@ import taskRoutes from "../../src/task/routes/task.routes.js";
 import issueRoutes from "../../src/issue/routes/issue.routes.js";
 import riskRoutes from "../../src/risk/routes/risk.routes.js";
 import changeRoutes from "../../src/change/routes/change.routes.js";
+import evidenceRoutes from "../../src/evidence/routes/evidence.routes.js";
 
 interface TestAppDependencies {
   sessionStore: SessionStore;
@@ -60,6 +62,13 @@ export async function createTestApp(
   );
 
   await app.register(cookie);
+
+  await app.register(multipart, {
+    limits: {
+      files: 1,
+      fileSize: 50 * 1024 * 1024,
+    },
+  });
 
   await app.register(authRoutes, {
     prefix: "/api/auth",
@@ -136,6 +145,10 @@ export async function createTestApp(
   });
 
   await app.register(changeRoutes, {
+    prefix: "/api",
+  });
+
+  await app.register(evidenceRoutes, {
     prefix: "/api",
   });
 

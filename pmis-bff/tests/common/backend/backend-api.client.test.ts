@@ -424,4 +424,153 @@ describe("BackendApiClient", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(refreshAccessToken).not.toHaveBeenCalled();
   });
+
+  it("Multipart 요청에 FormData를 전달하고 Content-Type을 직접 설정하지 않는다", async () => {
+    const formData = new FormData();
+    formData.append(
+      "file",
+      new Blob(["evidence-content"], {
+        type: "text/plain",
+      }),
+      "evidence.txt",
+    );
+
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          code: "SUCCESS",
+          data: { id: 1 },
+        }),
+        {
+          status: 201,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      ),
+    );
+
+    await expect(
+      backendApiClient.requestMultipart({
+        method: "POST",
+        path: "/api/evidence/1/versions/upload",
+        accessToken,
+        body: formData,
+      }),
+    ).resolves.toEqual({ id: 1 });
+
+    const [, options] = fetchMock.mock.calls[0];
+
+    expect(options.method).toBe("POST");
+    expect(options.headers.Authorization)
+      .toBe(`Bearer ${accessToken}`);
+    expect(options.headers.Accept).toBe("application/json");
+    expect(options.headers).not.toHaveProperty("Content-Type");
+    expect(options.body).toBe(formData);
+  });
+
+  it("Direct JSON 응답을 Envelope 없이 반환한다", async () => {
+    const directResponse = {
+      id: 10,
+      evidenceId: 1,
+      status: "PENDING",
+      recognizedText: null,
+    };
+
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify(directResponse),
+        {
+          status: 201,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      ),
+    );
+
+    await expect(
+      backendApiClient.requestDirect({
+        method: "POST",
+        path: "/api/evidences/1/ocr-jobs",
+        accessToken,
+        body: {
+          inputFileId: "runtime-file-1",
+        },
+      }),
+    ).resolves.toEqual(directResponse);
+  });
+
+  it("Binary 응답의 본문과 파일 응답 헤더를 반환한다", async () => {
+    const fileContent = new Uint8Array([
+      0x50,
+      0x4d,
+      0x49,
+      0x53,
+    ]);
+
+    fetchMock.mockResolvedValue(
+      new Response(fileContent, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition":
+            'attachment; filename="evidence.pdf"',
+          "Content-Length": "4",
+        },
+      }),
+    );
+
+    await expect(
+      backendApiClient.requestBinary({
+        method: "GET",
+        path: "/api/evidence/1/versions/1/file",
+        accessToken,
+      }),
+    ).resolves.toEqual({
+      body: fileContent,
+      contentType: "application/pdf",
+      contentDisposition:
+        'attachment; filename="evidence.pdf"',
+      contentLength: "4",
+    });
+
+    const [, options] = fetchMock.mock.calls[0];
+
+    expect(options.headers.Authorization)
+      .toBe(`Bearer ${accessToken}`);
+    expect(options.headers.Accept).toBe("*/*");
+  });
+
+  it("Binary 오류 응답의 Backend 오류 코드와 상태를 유지한다", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: false,
+          code: "EVIDENCE_FILE_NOT_FOUND",
+          message: "증빙 파일을 찾을 수 없습니다.",
+          data: null,
+        }),
+        {
+          status: 404,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      ),
+    );
+
+    await expect(
+      backendApiClient.requestBinary({
+        method: "GET",
+        path: "/api/evidence/999/versions/1/file",
+        accessToken,
+      }),
+    ).rejects.toMatchObject({
+      code: "EVIDENCE_FILE_NOT_FOUND",
+      statusCode: 404,
+      message: "증빙 파일을 찾을 수 없습니다.",
+    });
+  });
 });

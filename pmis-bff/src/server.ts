@@ -2,6 +2,7 @@
 import helmet from "@fastify/helmet";
 import cors from "@fastify/cors";
 import cookie from "@fastify/cookie";
+import multipart from "@fastify/multipart";
 import { env } from "./config/env.js";
 import { createSessionStore } from "./auth/session/session-store-factory.js";
 import { createAuthService } from "./auth/services/auth.service.js";
@@ -25,6 +26,7 @@ import taskRoutes from "./task/routes/task.routes.js";
 import issueRoutes from "./issue/routes/issue.routes.js";
 import riskRoutes from "./risk/routes/risk.routes.js";
 import changeRoutes from "./change/routes/change.routes.js";
+import evidenceRoutes from "./evidence/routes/evidence.routes.js";
 
 const app = Fastify({
   logger: true,
@@ -59,6 +61,13 @@ async function startServer(): Promise<void> {
   });
 
   await app.register(cookie);
+
+  await app.register(multipart, {
+    limits: {
+      files: 1,
+      fileSize: 50 * 1024 * 1024,
+    },
+  });
 
   await app.register(authRoutes, {
     prefix: "/api/auth",
@@ -135,6 +144,10 @@ async function startServer(): Promise<void> {
   });
 
   await app.register(changeRoutes, {
+    prefix: "/api",
+  });
+
+  await app.register(evidenceRoutes, {
     prefix: "/api",
   });
 

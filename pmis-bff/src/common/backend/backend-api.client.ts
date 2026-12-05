@@ -1,10 +1,16 @@
 
 import { env } from "../../config/env.js";
 import type {
+  BackendApiBinaryResponse,
   BackendApiErrorResponse,
   BackendApiRequest,
   BackendApiResponse,
 } from "./backend-api.types.js";
+
+type BackendResponseMode =
+  | "envelope"
+  | "direct"
+  | "binary";
 
 export class BackendApiError extends Error {
   constructor(
@@ -23,10 +29,60 @@ export class BackendApiClient {
   async request<T>(
     request: BackendApiRequest,
   ): Promise<T | null> {
+    return this.execute<T>(request, "envelope") as Promise<
+      T | null
+    >;
+  }
+
+  /**
+   * Multipart 요청
+   *
+   * FormData의 Content-Type은 fetch가 boundary와 함께 설정한다.
+   */
+  async requestMultipart<T>(
+    request: BackendApiRequest & {
+      body: FormData;
+    },
+  ): Promise<T | null> {
+    return this.execute<T>(
+      request,
+      "envelope",
+    ) as Promise<T | null>;
+  }
+
+  /**
+   * Backend가 ApiResponse 래퍼 없이 반환하는 JSON 처리
+   */
+  async requestDirect<T>(
+    request: BackendApiRequest,
+  ): Promise<T | null> {
+    return this.execute<T>(
+      request,
+      "direct",
+    ) as Promise<T | null>;
+  }
+
+  /**
+   * Backend 바이너리 응답 처리
+   */
+  async requestBinary(
+    request: BackendApiRequest,
+  ): Promise<BackendApiBinaryResponse | null> {
+    return this.execute<BackendApiBinaryResponse>(
+      request,
+      "binary",
+    ) as Promise<BackendApiBinaryResponse | null>;
+  }
+
+  private async execute<T>(
+    request: BackendApiRequest,
+    mode: BackendResponseMode,
+  ): Promise<T | BackendApiBinaryResponse | null> {
     try {
       return await this.requestOnce<T>(
         request,
         request.accessToken,
+        mode,
       );
     } catch (error) {
       if (
@@ -45,6 +101,7 @@ export class BackendApiClient {
       return this.requestOnce<T>(
         request,
         refreshedAccessToken,
+        mode,
       );
     }
   }
@@ -52,7 +109,8 @@ export class BackendApiClient {
   private async requestOnce<T>(
     request: BackendApiRequest,
     accessToken: string,
-  ): Promise<T | null> {
+    mode: BackendResponseMode,
+  ): Promise<T | BackendApiBinaryResponse | null> {
     const url = new URL(
       request.path.replace(/^\/+/, ""),
       `${this.baseUrl}/`,
@@ -78,7 +136,10 @@ export class BackendApiClient {
 
     const headers: Record<string, string> = {
       Authorization: `Bearer ${accessToken}`,
-      Accept: "application/json",
+      Accept:
+        mode === "binary"
+          ? "*/*"
+          : "application/json",
     };
 
     const options: RequestInit = {
@@ -87,8 +148,16 @@ export class BackendApiClient {
     };
 
     if (request.body !== undefined) {
-      headers["Content-Type"] = "application/json";
-      options.body = JSON.stringify(request.body);
+      if (
+        typeof FormData !== "undefined" &&
+        request.body instanceof FormData
+      ) {
+        // Multipart boundary는 fetch가 자동으로 설정한다.
+        options.body = request.body;
+      } else {
+        headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify(request.body);
+      }
     }
 
     let response: Response;
@@ -107,7 +176,18 @@ export class BackendApiClient {
       return null;
     }
 
-    let result: BackendApiResponse<T> | BackendApiErrorResponse;
+    if (mode === "binary") {
+      return this.readBinaryResponse(response);
+    }
+
+    return this.readJsonResponse<T>(response, mode);
+  }
+
+  private async readJsonResponse<T>(
+    response: Response,
+    mode: Exclude<BackendResponseMode, "binary">,
+  ): Promise<T | null> {
+    let result: unknown;
 
     try {
       const text = await response.text();
@@ -120,9 +200,7 @@ export class BackendApiClient {
         throw new Error("Empty error response");
       }
 
-      result = JSON.parse(text) as
-        | BackendApiResponse<T>
-        | BackendApiErrorResponse;
+      result = JSON.parse(text);
     } catch {
       throw new BackendApiError(
         "Backend 응답을 해석할 수 없습니다.",
@@ -143,18 +221,79 @@ export class BackendApiClient {
       );
     }
 
-    const success =
-      "success" in result && result.success === true;
+    const responseObject = result as Record<string, unknown>;
 
-    if (!response.ok || !success) {
-      throw new BackendApiError(
-        result.message ?? "Backend 요청에 실패했습니다.",
-        result.code ?? "BACKEND_REQUEST_FAILED",
-        response.status,
-      );
+    if (mode === "direct") {
+      if (!response.ok) {
+        this.throwBackendError(
+          response,
+          responseObject as BackendApiErrorResponse,
+        );
+      }
+
+      return result as T;
     }
 
-    return "data" in result ? result.data as T | null : null;
+    const envelope =
+      result as BackendApiResponse<T> &
+        BackendApiErrorResponse;
+
+    if (!response.ok || envelope.success !== true) {
+      this.throwBackendError(response, envelope);
+    }
+
+    return envelope.data ?? null;
+  }
+
+  private async readBinaryResponse(
+    response: Response,
+  ): Promise<BackendApiBinaryResponse> {
+    if (!response.ok) {
+      let errorResponse: BackendApiErrorResponse = {};
+
+      try {
+        const text = await response.text();
+
+        if (text.trim()) {
+          const parsed: unknown = JSON.parse(text);
+
+          if (
+            typeof parsed === "object" &&
+            parsed !== null &&
+            !Array.isArray(parsed)
+          ) {
+            errorResponse =
+              parsed as BackendApiErrorResponse;
+          }
+        }
+      } catch {
+        // JSON이 아닌 오류 응답은 기본 오류로 처리한다.
+      }
+
+      this.throwBackendError(response, errorResponse);
+    }
+
+    const content = await response.arrayBuffer();
+
+    return {
+      body: new Uint8Array(content),
+      contentType: response.headers.get("content-type"),
+      contentDisposition: response.headers.get(
+        "content-disposition",
+      ),
+      contentLength: response.headers.get("content-length"),
+    };
+  }
+
+  private throwBackendError(
+    response: Response,
+    result: BackendApiErrorResponse,
+  ): never {
+    throw new BackendApiError(
+      result.message ?? "Backend 요청에 실패했습니다.",
+      result.code ?? "BACKEND_REQUEST_FAILED",
+      response.status,
+    );
   }
 }
 

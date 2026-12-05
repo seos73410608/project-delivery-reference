@@ -36,6 +36,13 @@ export interface BackendApiRequest {
   body?: unknown;
 }
 
+export interface BackendApiBinaryResponse {
+  body: Uint8Array;
+  contentType: string | null;
+  contentDisposition: string | null;
+  contentLength: string | null;
+}
+
 export interface BackendApiErrorResponse {
   success?: boolean;
   code?: string;
