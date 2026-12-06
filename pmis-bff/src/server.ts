@@ -27,6 +27,7 @@ import issueRoutes from "./issue/routes/issue.routes.js";
 import riskRoutes from "./risk/routes/risk.routes.js";
 import changeRoutes from "./change/routes/change.routes.js";
 import evidenceRoutes from "./evidence/routes/evidence.routes.js";
+import ciRoutes from "./cmdb/routes/ci.routes.js";
 import ciChangeHistoryRoutes from "./cmdb/routes/ci-change-history.routes.js";
 
 const app = Fastify({
@@ -149,6 +150,10 @@ async function startServer(): Promise<void> {
   });
 
   await app.register(evidenceRoutes, {
+    prefix: "/api",
+  });
+
+  await app.register(ciRoutes, {
     prefix: "/api",
   });
 
