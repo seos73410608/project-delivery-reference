@@ -26,6 +26,7 @@ import issueRoutes from "../../src/issue/routes/issue.routes.js";
 import riskRoutes from "../../src/risk/routes/risk.routes.js";
 import changeRoutes from "../../src/change/routes/change.routes.js";
 import evidenceRoutes from "../../src/evidence/routes/evidence.routes.js";
+import ciChangeHistoryRoutes from "../../src/cmdb/routes/ci-change-history.routes.js";
 
 interface TestAppDependencies {
   sessionStore: SessionStore;
@@ -149,6 +150,10 @@ export async function createTestApp(
   });
 
   await app.register(evidenceRoutes, {
+    prefix: "/api",
+  });
+
+  await app.register(ciChangeHistoryRoutes, {
     prefix: "/api",
   });
 
