@@ -27,6 +27,7 @@ import riskRoutes from "../../src/risk/routes/risk.routes.js";
 import changeRoutes from "../../src/change/routes/change.routes.js";
 import evidenceRoutes from "../../src/evidence/routes/evidence.routes.js";
 import ciRoutes from "../../src/cmdb/routes/ci.routes.js";
+import ciTypeRoutes from "../../src/cmdb/routes/ci-type.routes.js";
 import ciChangeHistoryRoutes from "../../src/cmdb/routes/ci-change-history.routes.js";
 
 interface TestAppDependencies {
@@ -158,6 +159,10 @@ export async function createTestApp(
     prefix: "/api",
   });
 
+  await app.register(ciTypeRoutes, {
+    prefix: "/api",
+  });
+  
   await app.register(ciChangeHistoryRoutes, {
     prefix: "/api",
   });
