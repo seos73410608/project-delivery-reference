@@ -44,6 +44,9 @@ class ConfigurationItemServiceTest {
     @Mock
     private ConfigurationItemValidationService configurationItemValidationService;
 
+    @Mock
+    private CiChangeHistoryService ciChangeHistoryService;
+
     @InjectMocks
     private ConfigurationItemService configurationItemService;
 

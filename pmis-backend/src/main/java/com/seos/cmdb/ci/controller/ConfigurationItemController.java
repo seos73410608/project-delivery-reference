@@ -1,15 +1,19 @@
+
 package com.seos.cmdb.ci.controller;
 
 import com.seos.cmdb.ci.dto.request.ChangeConfigurationItemStatusRequest;
 import com.seos.cmdb.ci.dto.request.CreateConfigurationItemRequest;
 import com.seos.cmdb.ci.dto.request.UpdateConfigurationItemRequest;
+import com.seos.cmdb.ci.dto.response.CiChangeHistoryResponse;
 import com.seos.cmdb.ci.dto.response.ConfigurationItemResponse;
+import com.seos.cmdb.ci.service.CiChangeHistoryQueryService;
 import com.seos.cmdb.ci.service.ConfigurationItemService;
 import com.seos.common.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +30,7 @@ import java.util.List;
 public class ConfigurationItemController {
 
     private final ConfigurationItemService configurationItemService;
+    private final CiChangeHistoryQueryService ciChangeHistoryQueryService;
 
     /**
      * Configuration Item 생성
@@ -37,7 +42,6 @@ public class ConfigurationItemController {
     public ApiResponse<ConfigurationItemResponse> create(
             @Valid @RequestBody CreateConfigurationItemRequest request
     ) {
-
         return ApiResponse.success(
                 "Configuration Item이 생성되었습니다.",
                 configurationItemService.create(request)
@@ -51,7 +55,6 @@ public class ConfigurationItemController {
     @PreAuthorize("hasRole('USER')")
     @GetMapping
     public ApiResponse<List<ConfigurationItemResponse>> getAll() {
-
         return ApiResponse.success(
                 configurationItemService.getAll()
         );
@@ -66,7 +69,6 @@ public class ConfigurationItemController {
     public ApiResponse<ConfigurationItemResponse> getById(
             @PathVariable Long id
     ) {
-
         return ApiResponse.success(
                 configurationItemService.getById(id)
         );
@@ -82,7 +84,6 @@ public class ConfigurationItemController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateConfigurationItemRequest request
     ) {
-
         return ApiResponse.success(
                 "Configuration Item이 수정되었습니다.",
                 configurationItemService.update(id, request)
@@ -99,10 +100,35 @@ public class ConfigurationItemController {
             @PathVariable Long id,
             @Valid @RequestBody ChangeConfigurationItemStatusRequest request
     ) {
-
         return ApiResponse.success(
                 "Configuration Item 상태가 변경되었습니다.",
                 configurationItemService.changeStatus(id, request)
+        );
+    }
+
+    /**
+     * Configuration Item 변경 이력 조회
+     *
+     * GET /api/configuration-items/{id}/change-histories
+     */
+    @Operation(summary = "Configuration Item 변경 이력 조회")
+    @PreAuthorize("hasRole('USER')")
+    @GetMapping("/{id}/change-histories")
+    public ApiResponse<Page<CiChangeHistoryResponse>> getChangeHistories(
+            @PathVariable Long id,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String direction
+    ) {
+        return ApiResponse.success(
+                ciChangeHistoryQueryService.getChangeHistories(
+                        id,
+                        page,
+                        size,
+                        sortBy,
+                        direction
+                )
         );
     }
 }

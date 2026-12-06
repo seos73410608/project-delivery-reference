@@ -6,8 +6,14 @@ import com.seos.cmdb.ci.dto.request.ChangeConfigurationItemStatusRequest;
 import com.seos.cmdb.ci.dto.request.CreateConfigurationItemRequest;
 import com.seos.cmdb.ci.dto.request.UpdateConfigurationItemRequest;
 import com.seos.cmdb.ci.dto.response.ConfigurationItemResponse;
+import com.seos.cmdb.ci.dto.response.CiChangeHistoryResponse;
+import com.seos.cmdb.ci.dto.response.CiChangeDetailResponse;
+import com.seos.cmdb.ci.entity.CiChangeEventType;
+import com.fasterxml.jackson.databind.node.NullNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import com.seos.cmdb.ci.entity.CiEnvironment;
 import com.seos.cmdb.ci.entity.CiStatus;
+import com.seos.cmdb.ci.service.CiChangeHistoryQueryService;
 import com.seos.cmdb.ci.service.ConfigurationItemService;
 import com.seos.pmis.auth.security.filter.JwtAuthenticationFilter;
 import com.seos.pmis.auth.security.handler.JwtAccessDeniedHandler;
@@ -20,11 +26,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.time.OffsetDateTime;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -48,6 +57,9 @@ class ConfigurationItemControllerTest {
 
     @MockitoBean
     private ConfigurationItemService configurationItemService;
+
+    @MockitoBean
+    private CiChangeHistoryQueryService ciChangeHistoryQueryService;
 
     @MockitoBean
     private JwtProvider jwtProvider;
@@ -289,6 +301,79 @@ class ConfigurationItemControllerTest {
                 .changeStatus(eq(1L), any(ChangeConfigurationItemStatusRequest.class));
     }
 
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void getChangeHistories_USER는_CI_변경_이력을_조회할_수_있다() throws Exception {
+        CiChangeHistoryResponse history = new CiChangeHistoryResponse(
+                100L,
+                CiChangeEventType.CREATED,
+                10L,
+                "관리자",
+                OffsetDateTime.parse("2026-12-06T10:00:00Z"),
+                "CI 생성",
+                List.of(
+                        new CiChangeDetailResponse(
+                                "ci_code",
+                                NullNode.getInstance(),
+                                TextNode.valueOf("CI-000001")
+                        )
+                )
+        );
+
+        given(ciChangeHistoryQueryService.getChangeHistories(
+                1L, 0, 20, "changedAt", "DESC"
+        )).willReturn(
+                new PageImpl<>(
+                        List.of(history),
+                        PageRequest.of(0, 20),
+                        1
+                )
+        );
+
+        mockMvc.perform(get("/api/configuration-items/1/change-histories")
+                        .param("page", "0")
+                        .param("size", "20")
+                        .param("sortBy", "changedAt")
+                        .param("direction", "DESC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.content[0].id").value(100))
+                .andExpect(jsonPath("$.data.content[0].eventType").value("CREATED"))
+                .andExpect(jsonPath("$.data.content[0].changedById").value(10))
+                .andExpect(jsonPath("$.data.content[0].changedByName").value("관리자"))
+                .andExpect(jsonPath("$.data.content[0].changeSummary").value("CI 생성"))
+                .andExpect(jsonPath("$.data.content[0].details[0].attributeKey").value("ci_code"))
+                .andExpect(jsonPath("$.data.content[0].details[0].afterData").value("CI-000001"));
+
+        then(ciChangeHistoryQueryService).should()
+                .getChangeHistories(1L, 0, 20, "changedAt", "DESC");
+    }
+
+    @Test
+    @WithMockUser(roles = "PM")
+    void getChangeHistories_PM은_USER_권한을_상속하여_조회할_수_있다() throws Exception {
+        given(ciChangeHistoryQueryService.getChangeHistories(
+                1L, null, null, null, null
+        )).willReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/configuration-items/1/change-histories"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        then(ciChangeHistoryQueryService).should()
+                .getChangeHistories(1L, null, null, null, null);
+    }
+
+    @Test
+    void getChangeHistories_인증되지_않은_사용자는_조회할_수_없다() throws Exception {
+        mockMvc.perform(get("/api/configuration-items/1/change-histories"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+
+        then(ciChangeHistoryQueryService).should(never())
+                .getChangeHistories(eq(1L), any(), any(), any(), any());
+    }
     private ConfigurationItemResponse createResponse() {
         return ConfigurationItemResponse.builder()
                 .id(1L)

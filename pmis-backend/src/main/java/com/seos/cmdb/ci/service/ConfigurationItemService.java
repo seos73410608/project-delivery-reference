@@ -4,17 +4,23 @@ import com.seos.cmdb.ci.dto.request.ChangeConfigurationItemStatusRequest;
 import com.seos.cmdb.ci.dto.request.CreateConfigurationItemRequest;
 import com.seos.cmdb.ci.dto.request.UpdateConfigurationItemRequest;
 import com.seos.cmdb.ci.dto.response.ConfigurationItemResponse;
+import com.seos.cmdb.ci.entity.CiStatus;
+import com.seos.cmdb.ci.entity.CiType;
 import com.seos.cmdb.ci.entity.ConfigurationItem;
 import com.seos.cmdb.ci.mapper.ConfigurationItemMapper;
 import com.seos.cmdb.ci.repository.ConfigurationItemRepository;
 import com.seos.cmdb.ci.exception.ConfigurationItemErrorCode;
 import com.seos.common.exception.BusinessException;
+import com.seos.pmis.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +31,7 @@ public class ConfigurationItemService {
     private final ConfigurationItemMapper configurationItemMapper;
     private final ConfigurationItemCreationService configurationItemCreationService;
     private final ConfigurationItemValidationService configurationItemValidationService;
+    private final CiChangeHistoryService ciChangeHistoryService;
 
     /**
      * Configuration Item 생성
@@ -44,9 +51,7 @@ public class ConfigurationItemService {
                         request.getDescription()
                 );
 
-        return configurationItemMapper.toResponse(
-                configurationItem
-        );
+        return configurationItemMapper.toResponse(configurationItem);
     }
 
     /**
@@ -83,22 +88,77 @@ public class ConfigurationItemService {
         ConfigurationItem configurationItem =
                 findConfigurationItem(id);
 
-        configurationItem.update(
-                request.getCiName(),
+        CiType newCiType =
                 configurationItemValidationService.resolveAssignableCiType(
                         request.getCiTypeId()
-                ),
-                request.getEnvironment(),
+                );
+
+        User newManager =
                 configurationItemValidationService.resolveManager(
                         request.getManagerId()
-                ),
+                );
+
+        Map<String, Object[]> changes = new LinkedHashMap<>();
+
+        addChange(
+                changes,
+                "ci_name",
+                configurationItem.getCiName(),
+                request.getCiName()
+        );
+
+        addChange(
+                changes,
+                "ci_type_id",
+                configurationItem.getCiType().getId(),
+                newCiType.getId()
+        );
+
+        addChange(
+                changes,
+                "environment",
+                configurationItem.getEnvironment(),
+                request.getEnvironment()
+        );
+
+        addChange(
+                changes,
+                "manager_id",
+                configurationItem.getManager() == null
+                        ? null
+                        : configurationItem.getManager().getId(),
+                newManager == null ? null : newManager.getId()
+        );
+
+        addChange(
+                changes,
+                "location",
+                configurationItem.getLocation(),
+                request.getLocation()
+        );
+
+        addChange(
+                changes,
+                "description",
+                configurationItem.getDescription(),
+                request.getDescription()
+        );
+
+        configurationItem.update(
+                request.getCiName(),
+                newCiType,
+                request.getEnvironment(),
+                newManager,
                 request.getLocation(),
                 request.getDescription()
         );
 
-        return configurationItemMapper.toResponse(
-                configurationItem
+        ciChangeHistoryService.recordUpdated(
+                configurationItem,
+                changes
         );
+
+        return configurationItemMapper.toResponse(configurationItem);
     }
 
     /**
@@ -113,11 +173,32 @@ public class ConfigurationItemService {
         ConfigurationItem configurationItem =
                 findConfigurationItem(id);
 
-        configurationItem.changeStatus(request.getStatus());
+        CiStatus beforeStatus = configurationItem.getStatus();
+        CiStatus afterStatus = request.getStatus();
 
-        return configurationItemMapper.toResponse(
-                configurationItem
+        configurationItem.changeStatus(afterStatus);
+
+        ciChangeHistoryService.recordStatusChanged(
+                configurationItem,
+                beforeStatus,
+                afterStatus
         );
+
+        return configurationItemMapper.toResponse(configurationItem);
+    }
+
+    /**
+     * 실제 값이 달라진 경우에만 변경 항목 추가
+     */
+    private void addChange(
+            Map<String, Object[]> changes,
+            String key,
+            Object before,
+            Object after
+    ) {
+        if (!Objects.equals(before, after)) {
+            changes.put(key, new Object[]{before, after});
+        }
     }
 
     /**

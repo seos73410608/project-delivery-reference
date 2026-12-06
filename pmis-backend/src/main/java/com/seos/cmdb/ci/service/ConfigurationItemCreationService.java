@@ -1,4 +1,3 @@
-
 package com.seos.cmdb.ci.service;
 
 import com.seos.cmdb.ci.entity.ConfigurationItem;
@@ -20,6 +19,7 @@ public class ConfigurationItemCreationService {
     private final ConfigurationItemRepository configurationItemRepository;
     private final ConfigurationItemMapper configurationItemMapper;
     private final ConfigurationItemValidationService configurationItemValidationService;
+    private final CiChangeHistoryService ciChangeHistoryService;
 
     /**
      * 기존 공통 Configuration Item 생성
@@ -76,7 +76,12 @@ public class ConfigurationItemCreationService {
                         ciCode
                 );
 
-        return configurationItemRepository.save(configurationItem);
+        ConfigurationItem saved =
+                configurationItemRepository.save(configurationItem);
+
+        ciChangeHistoryService.recordCreated(saved);
+
+        return saved;
     }
 
     /**
