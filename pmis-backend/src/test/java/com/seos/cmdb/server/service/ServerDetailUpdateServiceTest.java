@@ -7,6 +7,7 @@ import com.seos.cmdb.ci.entity.ConfigurationItem;
 import com.seos.cmdb.ci.exception.ConfigurationItemErrorCode;
 import com.seos.cmdb.ci.mapper.ConfigurationItemMapper;
 import com.seos.cmdb.ci.repository.ConfigurationItemRepository;
+import com.seos.cmdb.ci.service.CiChangeHistoryService;
 import com.seos.cmdb.server.dto.request.UpdateServerDetailRequest;
 import com.seos.cmdb.server.dto.response.ServerRegistrationResponse;
 import com.seos.cmdb.server.entity.ServerCategory;
@@ -22,10 +23,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,6 +42,9 @@ class ServerDetailUpdateServiceTest {
 
     @Mock
     private ConfigurationItemMapper configurationItemMapper;
+
+    @Mock
+    private CiChangeHistoryService ciChangeHistoryService;
 
     @InjectMocks
     private ServerDetailUpdateService serverDetailUpdateService;
@@ -136,6 +142,23 @@ class ServerDetailUpdateServiceTest {
         verify(configurationItemRepository).findById(100L);
         verify(serverDetailRepository).findByConfigurationItemId(100L);
         verify(configurationItemMapper).toResponse(configurationItem);
+
+        verify(ciChangeHistoryService).recordUpdated(
+                eq(configurationItem),
+                argThat(changes ->
+                        changes != null
+                                && changes.size() == 8
+                                && changes.containsKey("server.hostname")
+                                && changes.containsKey("server.server_category")
+                                && changes.containsKey("server.management_ip")
+                                && changes.containsKey("server.os_name")
+                                && changes.containsKey("server.os_version")
+                                && changes.containsKey("server.cpu_cores")
+                                && changes.containsKey("server.memory_size_mb")
+                                && changes.containsKey("server.virtualization_platform")
+                ),
+                eq("서버 상세정보 수정")
+        );
     }
 
     @Test
@@ -176,6 +199,22 @@ class ServerDetailUpdateServiceTest {
 
         assertThat(result.getServerDetail().getManagementIp()).isNull();
         assertThat(result.getServerDetail().getOsName()).isNull();
+
+        verify(ciChangeHistoryService).recordUpdated(
+                eq(configurationItem),
+                argThat(changes ->
+                        changes != null
+                                && changes.size() == 7
+                                && changes.containsKey("server.hostname")
+                                && changes.containsKey("server.management_ip")
+                                && changes.containsKey("server.os_name")
+                                && changes.containsKey("server.os_version")
+                                && changes.containsKey("server.cpu_cores")
+                                && changes.containsKey("server.memory_size_mb")
+                                && changes.containsKey("server.virtualization_platform")
+                ),
+                eq("서버 상세정보 수정")
+        );
     }
 
     @Test
@@ -202,6 +241,8 @@ class ServerDetailUpdateServiceTest {
 
         verify(configurationItemMapper, never())
                 .toResponse(any());
+
+        verifyNoInteractions(ciChangeHistoryService);
     }
 
     @Test
@@ -243,6 +284,8 @@ class ServerDetailUpdateServiceTest {
 
         verify(configurationItemMapper, never())
                 .toResponse(any());
+
+        verifyNoInteractions(ciChangeHistoryService);
     }
 
     @Test
@@ -269,6 +312,8 @@ class ServerDetailUpdateServiceTest {
 
         verify(configurationItemMapper, never())
                 .toResponse(any());
+
+        verifyNoInteractions(ciChangeHistoryService);
     }
 
     private UpdateServerDetailRequest createRequest(

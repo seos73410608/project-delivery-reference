@@ -36,7 +36,19 @@ public class CiChangeHistoryService {
      */
     @Transactional
     public void recordCreated(ConfigurationItem ci) {
+        recordCreated(ci, Map.of());
+    }
 
+    /**
+     * CI 생성 이력 기록
+     *
+     * 공통 CI 속성과 추가 도메인 속성을 하나의 CREATED 이벤트로 기록한다.
+     */
+    @Transactional
+    public void recordCreated(
+            ConfigurationItem ci,
+            Map<String, Object[]> additionalAttributes
+    ) {
         Map<String, Object[]> changes = new LinkedHashMap<>();
 
         addChange(changes, "ci_code", null, ci.getCiCode());
@@ -48,6 +60,10 @@ public class CiChangeHistoryService {
                 ci.getManager() == null ? null : ci.getManager().getId());
         addChange(changes, "location", null, ci.getLocation());
         addChange(changes, "description", null, ci.getDescription());
+
+        if (additionalAttributes != null && !additionalAttributes.isEmpty()) {
+            changes.putAll(additionalAttributes);
+        }
 
         record(
                 ci,
@@ -65,6 +81,18 @@ public class CiChangeHistoryService {
             ConfigurationItem ci,
             Map<String, Object[]> changes
     ) {
+        recordUpdated(ci, changes, "CI 기본 정보 수정");
+    }
+
+    /**
+     * CI 수정 이력 기록
+     */
+    @Transactional
+    public void recordUpdated(
+            ConfigurationItem ci,
+            Map<String, Object[]> changes,
+            String summary
+    ) {
         if (changes == null || changes.isEmpty()) {
             return;
         }
@@ -72,7 +100,7 @@ public class CiChangeHistoryService {
         record(
                 ci,
                 CiChangeEventType.UPDATED,
-                "CI 기본 정보 수정",
+                summary,
                 changes
         );
     }

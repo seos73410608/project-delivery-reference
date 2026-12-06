@@ -17,6 +17,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 @Service
 @RequiredArgsConstructor
 public class ServerRegistrationService {
@@ -52,7 +55,11 @@ public class ServerRegistrationService {
                         request.getManagerId()
                 );
 
-        // 3. 공통 CI 생성
+        // 3. 서버 상세정보를 포함한 최초 생성 이력 데이터 구성
+        Map<String, Object[]> creationAttributes =
+                createServerCreationAttributes(request);
+
+        // 4. 공통 CI 생성 및 통합 CREATED 이력 기록
         ConfigurationItem configurationItem =
                 configurationItemCreationService.create(
                         request.getCiName(),
@@ -60,10 +67,11 @@ public class ServerRegistrationService {
                         request.getEnvironment(),
                         manager,
                         request.getLocation(),
-                        request.getDescription()
+                        request.getDescription(),
+                        creationAttributes
                 );
 
-        // 4. 서버 상세정보 생성
+        // 5. 서버 상세정보 생성
         ServerDetail serverDetail =
                 ServerDetail.builder()
                         .configurationItem(configurationItem)
@@ -81,7 +89,7 @@ public class ServerRegistrationService {
 
         serverDetailRepository.save(serverDetail);
 
-        // 5. 통합 응답 반환
+        // 6. 통합 응답 반환
         ConfigurationItemResponse ciResponse =
                 configurationItemMapper.toResponse(configurationItem);
 
@@ -103,5 +111,34 @@ public class ServerRegistrationService {
                 ciResponse,
                 detailResponse
         );
+    }
+
+    private Map<String, Object[]> createServerCreationAttributes(
+            CreateServerRequest request
+    ) {
+        Map<String, Object[]> changes = new LinkedHashMap<>();
+
+        addCreationAttribute(changes, "server.hostname", request.getHostname());
+        addCreationAttribute(changes, "server.server_category", request.getServerCategory());
+        addCreationAttribute(changes, "server.management_ip", request.getManagementIp());
+        addCreationAttribute(changes, "server.os_name", request.getOsName());
+        addCreationAttribute(changes, "server.os_version", request.getOsVersion());
+        addCreationAttribute(changes, "server.cpu_cores", request.getCpuCores());
+        addCreationAttribute(changes, "server.memory_size_mb", request.getMemorySizeMb());
+        addCreationAttribute(
+                changes,
+                "server.virtualization_platform",
+                request.getVirtualizationPlatform()
+        );
+
+        return changes;
+    }
+
+    private void addCreationAttribute(
+            Map<String, Object[]> changes,
+            String key,
+            Object value
+    ) {
+        changes.put(key, new Object[]{null, value});
     }
 }

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -33,7 +34,6 @@ public class ConfigurationItemCreationService {
             String location,
             String description
     ) {
-
         CiType ciType =
                 configurationItemValidationService.resolveAssignableCiType(ciTypeId);
 
@@ -62,7 +62,30 @@ public class ConfigurationItemCreationService {
             String location,
             String description
     ) {
+        return create(
+                ciName,
+                ciType,
+                environment,
+                manager,
+                location,
+                description,
+                Map.of()
+        );
+    }
 
+    /**
+     * 추가 도메인 생성 속성을 포함한 공통 CI 생성
+     */
+    @Transactional
+    public ConfigurationItem create(
+            String ciName,
+            CiType ciType,
+            CiEnvironment environment,
+            User manager,
+            String location,
+            String description,
+            Map<String, Object[]> additionalCreationAttributes
+    ) {
         String ciCode = generateCiCode();
 
         ConfigurationItem configurationItem =
@@ -79,7 +102,10 @@ public class ConfigurationItemCreationService {
         ConfigurationItem saved =
                 configurationItemRepository.save(configurationItem);
 
-        ciChangeHistoryService.recordCreated(saved);
+        ciChangeHistoryService.recordCreated(
+                saved,
+                additionalCreationAttributes
+        );
 
         return saved;
     }
@@ -88,7 +114,6 @@ public class ConfigurationItemCreationService {
      * CI 코드 발급
      */
     private String generateCiCode() {
-
         long sequenceValue =
                 configurationItemRepository.nextCiCodeSequenceValue();
 
