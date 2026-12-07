@@ -8,6 +8,10 @@ import type {
   SearchProjectsQuery,
   UpdateProjectRequest,
 } from "../types/project.types.js";
+import type {
+  LinkConfigurationItemRequest,
+  ProjectConfigurationItemResponse,
+} from "../types/project-configuration-item.types.js";
 
 export class ProjectService {
   async createProject(
@@ -74,6 +78,48 @@ export class ProjectService {
     return backendApiClient.request<ProjectDetailResponse>({
       method: "GET",
       path: `/api/projects/${projectId}/detail`,
+      accessToken,
+      ...(authContext ? { authContext } : {}),
+    });
+  }
+
+  async getProjectConfigurationItems(
+    accessToken: string,
+    projectId: string,
+    authContext?: BackendApiAuthContext,
+  ): Promise<ProjectConfigurationItemResponse[] | null> {
+    return backendApiClient.request<ProjectConfigurationItemResponse[]>({
+      method: "GET",
+      path: `/api/projects/${projectId}/configuration-items`,
+      accessToken,
+      ...(authContext ? { authContext } : {}),
+    });
+  }
+
+  async linkConfigurationItem(
+    accessToken: string,
+    projectId: string,
+    request: LinkConfigurationItemRequest,
+    authContext?: BackendApiAuthContext,
+  ): Promise<ProjectConfigurationItemResponse | null> {
+    return backendApiClient.request<ProjectConfigurationItemResponse>({
+      method: "POST",
+      path: `/api/projects/${projectId}/configuration-items`,
+      accessToken,
+      ...(authContext ? { authContext } : {}),
+      body: request,
+    });
+  }
+
+  async unlinkConfigurationItem(
+    accessToken: string,
+    projectId: string,
+    ciId: string,
+    authContext?: BackendApiAuthContext,
+  ): Promise<string | null> {
+    return backendApiClient.request<string>({
+      method: "DELETE",
+      path: `/api/projects/${projectId}/configuration-items/${ciId}`,
       accessToken,
       ...(authContext ? { authContext } : {}),
     });

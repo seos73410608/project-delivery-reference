@@ -31,6 +31,7 @@ import ciTypeRoutes from "../../src/cmdb/routes/ci-type.routes.js";
 import ciRelationshipRoutes from "../../src/cmdb/routes/ci-relationship.routes.js";
 import ciChangeHistoryRoutes from "../../src/cmdb/routes/ci-change-history.routes.js";
 import serverRoutes from "../../src/cmdb/routes/server.routes.js";
+import projectConfigurationItemRoutes from "../../src/project/routes/project-configuration-item.routes.js";
 
 interface TestAppDependencies {
   sessionStore: SessionStore;
@@ -84,6 +85,10 @@ export async function createTestApp(
   });
 
   await app.register(projectDetailRoutes, {
+    prefix: "/api/projects",
+  });
+
+  await app.register(projectConfigurationItemRoutes, {
     prefix: "/api/projects",
   });
 

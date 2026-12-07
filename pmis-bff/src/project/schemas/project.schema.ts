@@ -134,3 +134,31 @@ export const searchProjectsQuerySchema = {
     },
   },
 } as const;
+
+export const linkConfigurationItemBodySchema = {
+  type: "object",
+  required: ["ciId"],
+  additionalProperties: false,
+  properties: {
+    ciId: {
+      type: "integer",
+      minimum: 1,
+    },
+  },
+} as const;
+
+export const projectConfigurationItemParamsSchema = {
+  type: "object",
+  required: ["projectId", "ciId"],
+  additionalProperties: false,
+  properties: {
+    projectId: {
+      type: "string",
+      pattern: "^[1-9][0-9]*$",
+    },
+    ciId: {
+      type: "string",
+      pattern: "^[1-9][0-9]*$",
+    },
+  },
+} as const;
