@@ -154,6 +154,61 @@ class CiChangeHistoryServiceTest {
     }
 
     @Test
+    void recordCreated_추가_생성_속성을_이력에_포함한다() {
+        // given
+        Map<String, Object[]> additionalAttributes = new LinkedHashMap<>();
+        additionalAttributes.put(
+                "hostname",
+                new Object[]{null, "web-server-01"}
+        );
+        additionalAttributes.put(
+                "serial_number",
+                new Object[]{null, "SN-2026-001"}
+        );
+
+        // when
+        ciChangeHistoryService.recordCreated(
+                configurationItem,
+                additionalAttributes
+        );
+
+        // then
+        ArgumentCaptor<CiChangeHistory> captor =
+                ArgumentCaptor.forClass(CiChangeHistory.class);
+
+        verify(historyRepository).save(captor.capture());
+
+        CiChangeHistory history = captor.getValue();
+
+        assertThat(history.getEventType())
+                .isEqualTo(CiChangeEventType.CREATED);
+
+        assertThat(history.getDetails()).hasSize(10);
+
+        CiChangeDetail hostnameDetail = history.getDetails()
+                .stream()
+                .filter(detail ->
+                        detail.getAttributeKey().equals("hostname"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(hostnameDetail.getBeforeData().isNull()).isTrue();
+        assertThat(hostnameDetail.getAfterData().asText())
+                .isEqualTo("web-server-01");
+
+        CiChangeDetail serialNumberDetail = history.getDetails()
+                .stream()
+                .filter(detail ->
+                        detail.getAttributeKey().equals("serial_number"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(serialNumberDetail.getBeforeData().isNull()).isTrue();
+        assertThat(serialNumberDetail.getAfterData().asText())
+                .isEqualTo("SN-2026-001");
+    }
+
+    @Test
     void recordUpdated_변경된_속성만_이력으로_기록한다() {
         // given
         Map<String, Object[]> changes = new LinkedHashMap<>();
@@ -197,6 +252,39 @@ class CiChangeHistoryServiceTest {
                 .isEqualTo("이전 서버명");
         assertThat(nameDetail.getAfterData().asText())
                 .isEqualTo("변경 서버명");
+    }
+
+    @Test
+    void recordUpdated_사용자_지정_요약을_이력에_기록한다() {
+        // given
+        Map<String, Object[]> changes = new LinkedHashMap<>();
+        changes.put(
+                "location",
+                new Object[]{"서울 전산센터", "부산 전산센터"}
+        );
+
+        String customSummary = "서버 이전에 따른 위치 정보 변경";
+
+        // when
+        ciChangeHistoryService.recordUpdated(
+                configurationItem,
+                changes,
+                customSummary
+        );
+
+        // then
+        ArgumentCaptor<CiChangeHistory> captor =
+                ArgumentCaptor.forClass(CiChangeHistory.class);
+
+        verify(historyRepository).save(captor.capture());
+
+        CiChangeHistory history = captor.getValue();
+
+        assertThat(history.getEventType())
+                .isEqualTo(CiChangeEventType.UPDATED);
+        assertThat(history.getChangeSummary())
+                .isEqualTo(customSummary);
+        assertThat(history.getDetails()).hasSize(1);
     }
 
     @Test
@@ -268,6 +356,21 @@ class CiChangeHistoryServiceTest {
                 ciChangeHistoryService.recordCreated(configurationItem)
         ).isInstanceOf(BusinessException.class);
 
+        verify(historyRepository, never()).save(any());
+    }
+
+    @Test
+    void recordCreated_인증_사용자를_조회할_수_없으면_이력을_생성하지_않는다() {
+        // given
+        when(userRepository.findById(10L))
+                .thenReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() ->
+                ciChangeHistoryService.recordCreated(configurationItem)
+        ).isInstanceOf(BusinessException.class);
+
+        verify(userRepository).findById(10L);
         verify(historyRepository, never()).save(any());
     }
 }
