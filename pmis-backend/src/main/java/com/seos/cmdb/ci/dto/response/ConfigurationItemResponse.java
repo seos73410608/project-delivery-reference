@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.ci.dto.response;
 
 import com.seos.cmdb.ci.entity.CiEnvironment;
@@ -24,6 +25,8 @@ public class ConfigurationItemResponse {
     private String ciTypeName;
 
     private CiStatus status;
+
+    private Long version;
 
     private CiEnvironment environment;
 

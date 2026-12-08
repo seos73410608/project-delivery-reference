@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.ci.service;
 
 import com.seos.cmdb.ci.dto.request.ChangeConfigurationItemStatusRequest;
@@ -7,9 +8,9 @@ import com.seos.cmdb.ci.dto.response.ConfigurationItemResponse;
 import com.seos.cmdb.ci.entity.CiStatus;
 import com.seos.cmdb.ci.entity.CiType;
 import com.seos.cmdb.ci.entity.ConfigurationItem;
+import com.seos.cmdb.ci.exception.ConfigurationItemErrorCode;
 import com.seos.cmdb.ci.mapper.ConfigurationItemMapper;
 import com.seos.cmdb.ci.repository.ConfigurationItemRepository;
-import com.seos.cmdb.ci.exception.ConfigurationItemErrorCode;
 import com.seos.common.exception.BusinessException;
 import com.seos.pmis.user.entity.User;
 import lombok.RequiredArgsConstructor;
@@ -88,6 +89,11 @@ public class ConfigurationItemService {
         ConfigurationItem configurationItem =
                 findConfigurationItem(id);
 
+        validateVersion(
+                configurationItem,
+                request.getVersion()
+        );
+
         CiType newCiType =
                 configurationItemValidationService.resolveAssignableCiType(
                         request.getCiTypeId()
@@ -144,6 +150,11 @@ public class ConfigurationItemService {
                 request.getDescription()
         );
 
+        // 변경 사항이 없으면 이력과 버전을 갱신하지 않는다.
+        if (changes.isEmpty()) {
+            return configurationItemMapper.toResponse(configurationItem);
+        }
+
         configurationItem.update(
                 request.getCiName(),
                 newCiType,
@@ -158,7 +169,11 @@ public class ConfigurationItemService {
                 changes
         );
 
-        return configurationItemMapper.toResponse(configurationItem);
+        // flush 시 @Version이 증가하고 동시 수정 여부가 검증된다.
+        ConfigurationItem saved =
+                configurationItemRepository.saveAndFlush(configurationItem);
+
+        return configurationItemMapper.toResponse(saved);
     }
 
     /**
@@ -173,8 +188,19 @@ public class ConfigurationItemService {
         ConfigurationItem configurationItem =
                 findConfigurationItem(id);
 
+        validateVersion(
+                configurationItem,
+                request.getVersion()
+        );
+
         CiStatus beforeStatus = configurationItem.getStatus();
         CiStatus afterStatus = request.getStatus();
+
+        if (!beforeStatus.canTransitionTo(afterStatus)) {
+            throw new BusinessException(
+                    ConfigurationItemErrorCode.CI_INVALID_STATUS_TRANSITION
+            );
+        }
 
         configurationItem.changeStatus(afterStatus);
 
@@ -184,7 +210,29 @@ public class ConfigurationItemService {
                 afterStatus
         );
 
-        return configurationItemMapper.toResponse(configurationItem);
+        // flush 시 @Version 증가 및 낙관적 잠금 검증
+        ConfigurationItem saved =
+                configurationItemRepository.saveAndFlush(configurationItem);
+
+        return configurationItemMapper.toResponse(saved);
+    }
+
+    /**
+     * 요청 버전과 현재 버전 비교
+     */
+    private void validateVersion(
+            ConfigurationItem configurationItem,
+            Long requestVersion
+    ) {
+
+        if (!Objects.equals(
+                configurationItem.getVersion(),
+                requestVersion
+        )) {
+            throw new BusinessException(
+                    ConfigurationItemErrorCode.CI_VERSION_CONFLICT
+            );
+        }
     }
 
     /**

@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.ci.dto.request;
 
 import com.seos.cmdb.ci.entity.CiEnvironment;
@@ -25,4 +26,7 @@ public class UpdateConfigurationItemRequest {
 
     @Size(max = 5000, message = "CI 설명은 5000자 이하입니다.")
     private String description;
+
+    @NotNull(message = "CI 버전은 필수입니다.")
+    private Long version;
 }

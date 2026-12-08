@@ -149,7 +149,8 @@ class ConfigurationItemControllerTest {
                     "ciTypeId": 1,
                     "environment": "PROD",
                     "location": "제1전산실",
-                    "description": "운영 서버 정보 수정"
+                    "description": "운영 서버 정보 수정",
+                    "version": 0
                 }
                 """;
 
@@ -172,7 +173,8 @@ class ConfigurationItemControllerTest {
 
         String request = """
                 {
-                    "status": "ACTIVE"
+                    "status": "ACTIVE",
+                    "version": 0
                 }
                 """;
 
@@ -212,7 +214,8 @@ class ConfigurationItemControllerTest {
         String request = """
                 {
                     "ciName": "수정 서버",
-                    "ciTypeId": 1
+                    "ciTypeId": 1,
+                    "version": 0
                 }
                 """;
 
@@ -230,7 +233,8 @@ class ConfigurationItemControllerTest {
     void changeStatus_USER는_CI_상태를_변경할_수_없다() throws Exception {
         String request = """
                 {
-                    "status": "ACTIVE"
+                    "status": "ACTIVE",
+                    "version": 0
                 }
                 """;
 

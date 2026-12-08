@@ -62,6 +62,14 @@ public class ConfigurationItem extends BaseEntity {
     private CiStatus status = CiStatus.PLANNED;
 
     /**
+     * 낙관적 잠금 버전
+     */
+    @Version
+    @Column(nullable = false)
+    @Builder.Default
+    private Long version = 0L;
+
+    /**
      * 운영 환경
      */
     @Enumerated(EnumType.STRING)

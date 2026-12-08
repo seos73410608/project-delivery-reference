@@ -3,6 +3,7 @@ package com.seos.cmdb.ci.service;
 
 import com.seos.cmdb.ci.dto.request.ChangeConfigurationItemStatusRequest;
 import com.seos.cmdb.ci.dto.request.CreateConfigurationItemRequest;
+import com.seos.cmdb.ci.dto.request.UpdateConfigurationItemRequest;
 import com.seos.cmdb.ci.dto.response.ConfigurationItemResponse;
 import com.seos.cmdb.ci.entity.ConfigurationItem;
 import com.seos.cmdb.ci.entity.CiEnvironment;
@@ -27,6 +28,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -78,6 +80,7 @@ class ConfigurationItemServiceTest {
                 .ciName("운영 서버")
                 .ciType(ciType)
                 .status(CiStatus.PLANNED)
+                .version(0L)
                 .environment(CiEnvironment.PROD)
                 .manager(manager)
                 .build();
@@ -103,6 +106,7 @@ class ConfigurationItemServiceTest {
                         .ciName("운영 서버")
                         .ciTypeId(1L)
                         .status(CiStatus.PLANNED)
+                        .version(0L)
                         .build();
 
         when(configurationItemCreationService.create(
@@ -124,6 +128,7 @@ class ConfigurationItemServiceTest {
         // then
         assertThat(result.getCiCode()).isEqualTo("CI-000001");
         assertThat(result.getStatus()).isEqualTo(CiStatus.PLANNED);
+        assertThat(result.getVersion()).isZero();
 
         verify(configurationItemCreationService).create(
                 "운영 서버",
@@ -171,18 +176,143 @@ class ConfigurationItemServiceTest {
     }
 
     @Test
+    void update_버전이_일치하면_CI_정보를_수정한다() {
+        // given
+        UpdateConfigurationItemRequest request =
+                createUpdateRequest(
+                        "변경된 운영 서버",
+                        "변경된 설명",
+                        0L
+                );
+
+        when(configurationItemRepository.findById(100L))
+                .thenReturn(Optional.of(configurationItem));
+
+        when(configurationItemValidationService.resolveAssignableCiType(1L))
+                .thenReturn(ciType);
+
+        when(configurationItemValidationService.resolveManager(10L))
+                .thenReturn(manager);
+
+        when(configurationItemRepository.saveAndFlush(any(ConfigurationItem.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        when(configurationItemMapper.toResponse(configurationItem))
+                .thenReturn(ConfigurationItemResponse.builder()
+                        .id(100L)
+                        .ciName("변경된 운영 서버")
+                        .version(0L)
+                        .build());
+
+        // when
+        ConfigurationItemResponse result =
+                configurationItemService.update(100L, request);
+
+        // then
+        assertThat(configurationItem.getCiName())
+                .isEqualTo("변경된 운영 서버");
+
+        assertThat(configurationItem.getDescription())
+                .isEqualTo("변경된 설명");
+
+        assertThat(result.getCiName())
+                .isEqualTo("변경된 운영 서버");
+
+        verify(ciChangeHistoryService).recordUpdated(
+                eq(configurationItem),
+                any()
+        );
+
+        verify(configurationItemRepository)
+                .saveAndFlush(configurationItem);
+    }
+
+    @Test
+    void update_버전이_일치하지_않으면_충돌_예외가_발생한다() {
+        // given
+        UpdateConfigurationItemRequest request =
+                mock(UpdateConfigurationItemRequest.class);
+
+        when(request.getVersion()).thenReturn(1L);
+
+        when(configurationItemRepository.findById(100L))
+                .thenReturn(Optional.of(configurationItem));
+
+        // when & then
+        assertThatThrownBy(
+            () -> configurationItemService.update(100L, request)
+        )
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ConfigurationItemErrorCode.CI_VERSION_CONFLICT);
+
+        verify(ciChangeHistoryService, never())
+                .recordUpdated(any(), any());
+
+        verify(configurationItemRepository, never())
+                .saveAndFlush(any(ConfigurationItem.class));
+    }
+
+    @Test
+    void update_변경사항이_없으면_변경이력을_생성하지_않는다() {
+        // given
+        UpdateConfigurationItemRequest request =
+                createUpdateRequest(
+                        "운영 서버",
+                        null,
+                        0L
+                );
+
+        when(configurationItemRepository.findById(100L))
+                .thenReturn(Optional.of(configurationItem));
+
+        when(configurationItemValidationService.resolveAssignableCiType(1L))
+                .thenReturn(ciType);
+
+        when(configurationItemValidationService.resolveManager(10L))
+                .thenReturn(manager);
+
+        when(configurationItemMapper.toResponse(configurationItem))
+                .thenReturn(ConfigurationItemResponse.builder()
+                        .id(100L)
+                        .ciName("운영 서버")
+                        .version(0L)
+                        .build());
+
+        // when
+        ConfigurationItemResponse result =
+                configurationItemService.update(100L, request);
+
+        // then
+        assertThat(result.getCiName()).isEqualTo("운영 서버");
+
+        verify(ciChangeHistoryService, never())
+                .recordUpdated(any(), any());
+
+        verify(configurationItemRepository, never())
+                .saveAndFlush(any(ConfigurationItem.class));
+    }
+
+    @Test
     void changeStatus_정상적으로_CI_상태를_변경한다() {
         // given
         ChangeConfigurationItemStatusRequest request =
                 mock(ChangeConfigurationItemStatusRequest.class);
 
         when(request.getStatus()).thenReturn(CiStatus.ACTIVE);
+        when(request.getVersion()).thenReturn(0L);
+
         when(configurationItemRepository.findById(100L))
                 .thenReturn(Optional.of(configurationItem));
+
+        when(configurationItemRepository.saveAndFlush(any(ConfigurationItem.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
         when(configurationItemMapper.toResponse(configurationItem))
                 .thenReturn(ConfigurationItemResponse.builder()
                         .id(100L)
                         .status(CiStatus.ACTIVE)
+                        .version(0L)
                         .build());
 
         // when
@@ -192,6 +322,97 @@ class ConfigurationItemServiceTest {
         // then
         assertThat(configurationItem.getStatus())
                 .isEqualTo(CiStatus.ACTIVE);
-        assertThat(result.getStatus()).isEqualTo(CiStatus.ACTIVE);
+
+        assertThat(result.getStatus())
+                .isEqualTo(CiStatus.ACTIVE);
+
+        verify(ciChangeHistoryService).recordStatusChanged(
+                configurationItem,
+                CiStatus.PLANNED,
+                CiStatus.ACTIVE
+        );
+
+        verify(configurationItemRepository)
+                .saveAndFlush(configurationItem);
+    }
+
+    @Test
+    void changeStatus_허용되지_않은_상태_전이는_거부한다() {
+        // given
+        ChangeConfigurationItemStatusRequest request =
+                mock(ChangeConfigurationItemStatusRequest.class);
+
+        when(request.getStatus()).thenReturn(CiStatus.DISPOSED);
+        when(request.getVersion()).thenReturn(0L);
+
+        when(configurationItemRepository.findById(100L))
+                .thenReturn(Optional.of(configurationItem));
+
+        // when & then
+        assertThatThrownBy(
+                () -> configurationItemService.changeStatus(100L, request)
+        )
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(
+                        ConfigurationItemErrorCode.CI_INVALID_STATUS_TRANSITION
+                );
+
+        assertThat(configurationItem.getStatus())
+                .isEqualTo(CiStatus.PLANNED);
+
+        verify(ciChangeHistoryService, never())
+                .recordStatusChanged(any(), any(), any());
+
+        verify(configurationItemRepository, never())
+                .saveAndFlush(any(ConfigurationItem.class));
+    }
+
+    @Test
+    void changeStatus_버전이_일치하지_않으면_충돌_예외가_발생한다() {
+        // given
+        ChangeConfigurationItemStatusRequest request =
+                mock(ChangeConfigurationItemStatusRequest.class);
+
+        when(request.getVersion()).thenReturn(1L);
+
+        when(configurationItemRepository.findById(100L))
+                .thenReturn(Optional.of(configurationItem));
+
+        // when & then
+        assertThatThrownBy(
+                () -> configurationItemService.changeStatus(100L, request)
+        )
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ConfigurationItemErrorCode.CI_VERSION_CONFLICT);
+
+        assertThat(configurationItem.getStatus())
+                .isEqualTo(CiStatus.PLANNED);
+
+        verify(ciChangeHistoryService, never())
+                .recordStatusChanged(any(), any(), any());
+
+        verify(configurationItemRepository, never())
+                .saveAndFlush(any(ConfigurationItem.class));
+    }
+
+    private UpdateConfigurationItemRequest createUpdateRequest(
+            String ciName,
+            String description,
+            Long version
+    ) {
+        UpdateConfigurationItemRequest request =
+                mock(UpdateConfigurationItemRequest.class);
+
+        when(request.getCiName()).thenReturn(ciName);
+        when(request.getCiTypeId()).thenReturn(1L);
+        when(request.getEnvironment()).thenReturn(CiEnvironment.PROD);
+        when(request.getManagerId()).thenReturn(10L);
+        when(request.getLocation()).thenReturn(null);
+        when(request.getDescription()).thenReturn(description);
+        when(request.getVersion()).thenReturn(version);
+
+        return request;
     }
 }

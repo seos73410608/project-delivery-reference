@@ -1,10 +1,14 @@
+
 package com.seos.common.exception;
 
+import com.seos.cmdb.ci.exception.ConfigurationItemErrorCode;
 import com.seos.common.exception.code.CommonErrorCode;
 import com.seos.common.exception.code.ErrorCode;
 import com.seos.common.response.ApiResponse;
+import jakarta.persistence.OptimisticLockException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.validation.BindException;
@@ -31,6 +35,30 @@ public class GlobalExceptionHandler {
                 "[BusinessException] code={}, message={}",
                 errorCode.getCode(),
                 errorCode.getMessage()
+        );
+
+        return ResponseEntity
+                .status(errorCode.getHttpStatus())
+                .body(ApiResponse.fail(errorCode));
+    }
+
+    /**
+     * Optimistic Lock Conflict (409)
+     */
+    @ExceptionHandler({
+            OptimisticLockingFailureException.class,
+            OptimisticLockException.class
+    })
+    public ResponseEntity<ApiResponse<Void>> handleOptimisticLockConflict(
+            Exception exception
+    ) {
+
+        ErrorCode errorCode =
+                ConfigurationItemErrorCode.CI_VERSION_CONFLICT;
+
+        log.warn(
+                "[OptimisticLockConflict] message={}",
+                exception.getMessage()
         );
 
         return ResponseEntity
@@ -140,5 +168,4 @@ public class GlobalExceptionHandler {
                 .status(CommonErrorCode.INTERNAL_SERVER_ERROR.getHttpStatus())
                 .body(ApiResponse.fail(CommonErrorCode.INTERNAL_SERVER_ERROR));
     }
-
 }
