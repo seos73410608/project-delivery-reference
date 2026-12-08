@@ -6,6 +6,8 @@ import com.seos.cmdb.ci.dto.request.CreateConfigurationItemRequest;
 import com.seos.cmdb.ci.dto.request.UpdateConfigurationItemRequest;
 import com.seos.cmdb.ci.dto.response.CiChangeHistoryResponse;
 import com.seos.cmdb.ci.dto.response.ConfigurationItemResponse;
+import com.seos.cmdb.ci.entity.CiEnvironment;
+import com.seos.cmdb.ci.entity.CiStatus;
 import com.seos.cmdb.ci.service.CiChangeHistoryQueryService;
 import com.seos.cmdb.ci.service.ConfigurationItemService;
 import com.seos.common.response.ApiResponse;
@@ -17,8 +19,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @Tag(
         name = "Configuration Item",
@@ -49,14 +49,36 @@ public class ConfigurationItemController {
     }
 
     /**
-     * 전체 Configuration Item 조회
+     * Configuration Item 검색 및 페이지 조회
      */
-    @Operation(summary = "전체 Configuration Item 조회")
+    @Operation(summary = "Configuration Item 검색 및 페이지 조회")
     @PreAuthorize("hasRole('USER')")
     @GetMapping
-    public ApiResponse<List<ConfigurationItemResponse>> getAll() {
+    public ApiResponse<Page<ConfigurationItemResponse>> search(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long ciTypeId,
+            @RequestParam(required = false) CiStatus status,
+            @RequestParam(required = false) CiEnvironment environment,
+            @RequestParam(required = false) Long managerId,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String direction
+    ) {
         return ApiResponse.success(
-                configurationItemService.getAll()
+                configurationItemService.search(
+                        keyword,
+                        ciTypeId,
+                        status,
+                        environment,
+                        managerId,
+                        location,
+                        page,
+                        size,
+                        sortBy,
+                        direction
+                )
         );
     }
 
@@ -108,8 +130,6 @@ public class ConfigurationItemController {
 
     /**
      * Configuration Item 변경 이력 조회
-     *
-     * GET /api/configuration-items/{id}/change-histories
      */
     @Operation(summary = "Configuration Item 변경 이력 조회")
     @PreAuthorize("hasRole('USER')")

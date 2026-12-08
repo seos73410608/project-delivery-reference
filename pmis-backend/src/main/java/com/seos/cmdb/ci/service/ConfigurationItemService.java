@@ -5,21 +5,25 @@ import com.seos.cmdb.ci.dto.request.ChangeConfigurationItemStatusRequest;
 import com.seos.cmdb.ci.dto.request.CreateConfigurationItemRequest;
 import com.seos.cmdb.ci.dto.request.UpdateConfigurationItemRequest;
 import com.seos.cmdb.ci.dto.response.ConfigurationItemResponse;
+import com.seos.cmdb.ci.entity.CiEnvironment;
 import com.seos.cmdb.ci.entity.CiStatus;
 import com.seos.cmdb.ci.entity.CiType;
 import com.seos.cmdb.ci.entity.ConfigurationItem;
 import com.seos.cmdb.ci.exception.ConfigurationItemErrorCode;
 import com.seos.cmdb.ci.mapper.ConfigurationItemMapper;
 import com.seos.cmdb.ci.repository.ConfigurationItemRepository;
+import com.seos.cmdb.ci.repository.ConfigurationItemSpecification;
 import com.seos.common.exception.BusinessException;
 import com.seos.pmis.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -56,15 +60,58 @@ public class ConfigurationItemService {
     }
 
     /**
-     * 전체 Configuration Item 조회
+     * Configuration Item 검색 및 페이지 조회
      */
-    public List<ConfigurationItemResponse> getAll() {
+    public Page<ConfigurationItemResponse> search(
+            String keyword,
+            Long ciTypeId,
+            CiStatus status,
+            CiEnvironment environment,
+            Long managerId,
+            String location,
+            Integer page,
+            Integer size,
+            String sortBy,
+            String direction
+    ) {
 
-        return configurationItemRepository
-                .findAll(Sort.by(Sort.Direction.ASC, "ciCode"))
-                .stream()
-                .map(configurationItemMapper::toResponse)
-                .toList();
+        int pageNumber = page == null ? 0 : Math.max(page, 0);
+        int pageSize = size == null ? 10 : Math.min(Math.max(size, 1), 100);
+
+        String requestedSortBy =
+                sortBy == null || sortBy.isBlank()
+                        ? "ciCode"
+                        : sortBy;
+
+        String sortProperty = switch (requestedSortBy) {
+            case "ciName", "ciCode", "status", "environment", "location" ->
+                    requestedSortBy;
+            default -> "ciCode";
+        };
+
+        Sort.Direction sortDirection =
+                "DESC".equalsIgnoreCase(direction)
+                        ? Sort.Direction.DESC
+                        : Sort.Direction.ASC;
+
+        Pageable pageable = PageRequest.of(
+                pageNumber,
+                pageSize,
+                Sort.by(sortDirection, sortProperty)
+        );
+
+        return configurationItemRepository.findAll(
+                        ConfigurationItemSpecification.search(
+                                keyword,
+                                ciTypeId,
+                                status,
+                                environment,
+                                managerId,
+                                location
+                        ),
+                        pageable
+                )
+                .map(configurationItemMapper::toResponse);
     }
 
     /**

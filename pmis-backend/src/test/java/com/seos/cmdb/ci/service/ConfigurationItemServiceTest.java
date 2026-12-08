@@ -17,10 +17,15 @@ import com.seos.pmis.user.entity.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
@@ -142,24 +147,128 @@ class ConfigurationItemServiceTest {
     }
 
     @Test
-    void getAll_전체_CI를_조회한다() {
+    void search_기본조건으로_CI_목록을_페이지_조회한다() {
         // given
-        when(configurationItemRepository.findAll(any(Sort.class)))
-                .thenReturn(List.of(configurationItem));
-
-        when(configurationItemMapper.toResponse(configurationItem))
-                .thenReturn(ConfigurationItemResponse.builder()
+        ConfigurationItemResponse response =
+                ConfigurationItemResponse.builder()
                         .id(100L)
                         .ciCode("CI-000001")
-                        .build());
+                        .ciName("운영 서버")
+                        .build();
+
+        when(configurationItemRepository.findAll(
+                any(Specification.class),
+                any(Pageable.class)
+        )).thenReturn(new PageImpl<>(List.of(configurationItem)));
+
+        when(configurationItemMapper.toResponse(configurationItem))
+                .thenReturn(response);
 
         // when
-        List<ConfigurationItemResponse> result =
-                configurationItemService.getAll();
+        Page<ConfigurationItemResponse> result =
+                configurationItemService.search(
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null
+                );
 
         // then
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getCiCode()).isEqualTo("CI-000001");
+        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.getContent().get(0).getCiCode())
+                .isEqualTo("CI-000001");
+        assertThat(result.getTotalElements()).isEqualTo(1);
+
+        ArgumentCaptor<Pageable> pageableCaptor =
+                ArgumentCaptor.forClass(Pageable.class);
+
+        verify(configurationItemRepository).findAll(
+                any(Specification.class),
+                pageableCaptor.capture()
+        );
+
+        Pageable pageable = pageableCaptor.getValue();
+
+        assertThat(pageable.getPageNumber()).isZero();
+        assertThat(pageable.getPageSize()).isEqualTo(10);
+        assertThat(pageable.getSort().getOrderFor("ciCode"))
+                .isNotNull()
+                .extracting(Sort.Order::getDirection)
+                .isEqualTo(Sort.Direction.ASC);
+    }
+
+    @Test
+    void search_검색조건과_페이지_정렬조건을_적용한다() {
+        // given
+        ConfigurationItemResponse response =
+                ConfigurationItemResponse.builder()
+                        .id(100L)
+                        .ciCode("CI-000001")
+                        .ciName("운영 서버")
+                        .build();
+
+        when(configurationItemRepository.findAll(
+                any(Specification.class),
+                any(Pageable.class)
+        )).thenReturn(new PageImpl<>(
+                List.of(configurationItem),
+                org.springframework.data.domain.PageRequest.of(
+                        1,
+                        20,
+                        Sort.by(Sort.Direction.DESC, "ciName")
+                ),
+                21
+        ));
+
+        when(configurationItemMapper.toResponse(configurationItem))
+                .thenReturn(response);
+
+        // when
+        Page<ConfigurationItemResponse> result =
+                configurationItemService.search(
+                        "WEB",
+                        1L,
+                        CiStatus.ACTIVE,
+                        CiEnvironment.PROD,
+                        10L,
+                        "전산실",
+                        1,
+                        20,
+                        "ciName",
+                        "DESC"
+                );
+
+        // then
+        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.getTotalElements()).isEqualTo(21);
+        assertThat(result.getTotalPages()).isEqualTo(2);
+
+        ArgumentCaptor<Specification> specificationCaptor =
+                ArgumentCaptor.forClass(Specification.class);
+        ArgumentCaptor<Pageable> pageableCaptor =
+                ArgumentCaptor.forClass(Pageable.class);
+
+        verify(configurationItemRepository).findAll(
+                specificationCaptor.capture(),
+                pageableCaptor.capture()
+        );
+
+        assertThat(specificationCaptor.getValue()).isNotNull();
+
+        Pageable pageable = pageableCaptor.getValue();
+
+        assertThat(pageable.getPageNumber()).isEqualTo(1);
+        assertThat(pageable.getPageSize()).isEqualTo(20);
+        assertThat(pageable.getSort().getOrderFor("ciName"))
+                .isNotNull()
+                .extracting(Sort.Order::getDirection)
+                .isEqualTo(Sort.Direction.DESC);
     }
 
     @Test
@@ -240,7 +349,7 @@ class ConfigurationItemServiceTest {
 
         // when & then
         assertThatThrownBy(
-            () -> configurationItemService.update(100L, request)
+                () -> configurationItemService.update(100L, request)
         )
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")

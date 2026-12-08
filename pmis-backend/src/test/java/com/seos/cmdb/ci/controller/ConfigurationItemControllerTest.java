@@ -1,6 +1,8 @@
 
 package com.seos.cmdb.ci.controller;
 
+import com.fasterxml.jackson.databind.node.NullNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import com.seos.pmis.auth.service.UserSessionService;
 import com.seos.cmdb.ci.dto.request.ChangeConfigurationItemStatusRequest;
 import com.seos.cmdb.ci.dto.request.CreateConfigurationItemRequest;
@@ -9,8 +11,6 @@ import com.seos.cmdb.ci.dto.response.ConfigurationItemResponse;
 import com.seos.cmdb.ci.dto.response.CiChangeHistoryResponse;
 import com.seos.cmdb.ci.dto.response.CiChangeDetailResponse;
 import com.seos.cmdb.ci.entity.CiChangeEventType;
-import com.fasterxml.jackson.databind.node.NullNode;
-import com.fasterxml.jackson.databind.node.TextNode;
 import com.seos.cmdb.ci.entity.CiEnvironment;
 import com.seos.cmdb.ci.entity.CiStatus;
 import com.seos.cmdb.ci.service.CiChangeHistoryQueryService;
@@ -25,15 +25,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -101,27 +101,115 @@ class ConfigurationItemControllerTest {
 
     @Test
     @WithMockUser(roles = "USER")
-    void getAll_USER는_CI_목록을_조회할_수_있다() throws Exception {
-        given(configurationItemService.getAll())
-                .willReturn(List.of(createResponse()));
+    void search_USER는_CI_목록을_페이지로_조회할_수_있다() throws Exception {
+        given(configurationItemService.search(
+                eq(null),
+                eq(null),
+                eq(null),
+                eq(null),
+                eq(null),
+                eq(null),
+                eq(0),
+                eq(10),
+                eq(null),
+                eq(null)
+        )).willReturn(
+                new PageImpl<>(
+                        List.of(createResponse()),
+                        PageRequest.of(0, 10),
+                        1
+                )
+        );
 
-        mockMvc.perform(get("/api/configuration-items"))
+        mockMvc.perform(get("/api/configuration-items")
+                        .param("page", "0")
+                        .param("size", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.length()").value(1))
-                .andExpect(jsonPath("$.data[0].ciCode").value("CI-000001"));
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.content[0].ciCode").value("CI-000001"))
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.totalPages").value(1));
 
-        then(configurationItemService).should().getAll();
+        then(configurationItemService).should().search(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                0,
+                10,
+                null,
+                null
+        );
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void search_검색조건을_서비스에_전달한다() throws Exception {
+        given(configurationItemService.search(
+                eq("WEB"),
+                eq(1L),
+                eq(CiStatus.ACTIVE),
+                eq(CiEnvironment.PROD),
+                eq(10L),
+                eq("전산실"),
+                eq(1),
+                eq(20),
+                eq("ciName"),
+                eq("DESC")
+        )).willReturn(new PageImpl<>(
+                List.of(createResponse()),
+                PageRequest.of(1, 20),
+                1
+        ));
+
+        mockMvc.perform(get("/api/configuration-items")
+                        .param("keyword", "WEB")
+                        .param("ciTypeId", "1")
+                        .param("status", "ACTIVE")
+                        .param("environment", "PROD")
+                        .param("managerId", "10")
+                        .param("location", "전산실")
+                        .param("page", "1")
+                        .param("size", "20")
+                        .param("sortBy", "ciName")
+                        .param("direction", "DESC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.content[0].ciCode").value("CI-000001"));
+
+        then(configurationItemService).should().search(
+                "WEB",
+                1L,
+                CiStatus.ACTIVE,
+                CiEnvironment.PROD,
+                10L,
+                "전산실",
+                1,
+                20,
+                "ciName",
+                "DESC"
+        );
     }
 
     @Test
     @WithMockUser(roles = "PM")
-    void getAll_PM은_USER_권한을_상속하여_조회할_수_있다() throws Exception {
-        given(configurationItemService.getAll()).willReturn(List.of());
+    void search_PM은_USER_권한을_상속하여_조회할_수_있다() throws Exception {
+        given(configurationItemService.search(
+                any(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any()
+        )).willReturn(new PageImpl<>(List.of()));
 
         mockMvc.perform(get("/api/configuration-items"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
+
+        then(configurationItemService).should().search(
+                null, null, null, null, null, null,
+                null, null, null, null
+        );
     }
 
     @Test
@@ -248,10 +336,14 @@ class ConfigurationItemControllerTest {
     }
 
     @Test
-    void getAll_인증되지_않은_사용자는_조회할_수_없다() throws Exception {
+    void search_인증되지_않은_사용자는_조회할_수_없다() throws Exception {
         mockMvc.perform(get("/api/configuration-items"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.success").value(false));
+
+        then(configurationItemService).should(never())
+                .search(any(), any(), any(), any(), any(), any(),
+                        any(), any(), any(), any());
     }
 
     @Test
@@ -304,7 +396,6 @@ class ConfigurationItemControllerTest {
         then(configurationItemService).should(never())
                 .changeStatus(eq(1L), any(ChangeConfigurationItemStatusRequest.class));
     }
-
 
     @Test
     @WithMockUser(roles = "USER")
@@ -378,6 +469,7 @@ class ConfigurationItemControllerTest {
         then(ciChangeHistoryQueryService).should(never())
                 .getChangeHistories(eq(1L), any(), any(), any(), any());
     }
+
     private ConfigurationItemResponse createResponse() {
         return ConfigurationItemResponse.builder()
                 .id(1L)
@@ -390,6 +482,7 @@ class ConfigurationItemControllerTest {
                 .environment(CiEnvironment.PROD)
                 .location("전산실")
                 .description("업무 서비스 운영 서버")
+                .version(0L)
                 .build();
     }
 }
