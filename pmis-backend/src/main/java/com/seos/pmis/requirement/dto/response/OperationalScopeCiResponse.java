@@ -63,6 +63,17 @@ public class OperationalScopeCiResponse {
     private CiEnvironment environment;
 
     /**
+     * 연결 유효 시작일시
+     */
+    private LocalDateTime effectiveFrom;
+
+    /**
+     * 연결 유효 종료일시
+     * 현재 연결 상태이면 null
+     */
+    private LocalDateTime effectiveTo;
+
+    /**
      * 연결 생성일시
      */
     private LocalDateTime createdAt;

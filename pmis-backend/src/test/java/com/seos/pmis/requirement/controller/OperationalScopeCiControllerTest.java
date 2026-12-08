@@ -74,8 +74,27 @@ class OperationalScopeCiControllerTest {
                 .ciTypeId(10L)
                 .ciTypeCode("SERVER")
                 .ciTypeName("서버")
+                .effectiveFrom(LocalDateTime.of(2026, 11, 16, 10, 0))
+                .effectiveTo(null)
                 .createdAt(LocalDateTime.of(2026, 11, 16, 10, 0))
                 .updatedAt(LocalDateTime.of(2026, 11, 16, 10, 0))
+                .build();
+    }
+
+    private OperationalScopeCiResponse createHistoryResponse() {
+        return OperationalScopeCiResponse.builder()
+                .id(2L)
+                .scopeId(SCOPE_ID)
+                .ciId(CI_ID)
+                .ciCode("CI-SERVER-001")
+                .ciName("금융결제 업무 서버")
+                .ciTypeId(10L)
+                .ciTypeCode("SERVER")
+                .ciTypeName("서버")
+                .effectiveFrom(LocalDateTime.of(2026, 10, 1, 9, 0))
+                .effectiveTo(LocalDateTime.of(2026, 11, 1, 18, 0))
+                .createdAt(LocalDateTime.of(2026, 10, 1, 9, 0))
+                .updatedAt(LocalDateTime.of(2026, 11, 1, 18, 0))
                 .build();
     }
 
@@ -105,7 +124,10 @@ class OperationalScopeCiControllerTest {
                 .andExpect(jsonPath("$.data.ciCode")
                         .value("CI-SERVER-001"))
                 .andExpect(jsonPath("$.data.ciName")
-                        .value("금융결제 업무 서버"));
+                        .value("금융결제 업무 서버"))
+                .andExpect(jsonPath("$.data.effectiveFrom")
+                        .value("2026-11-16T10:00:00"))
+                .andExpect(jsonPath("$.data.effectiveTo").doesNotExist());
 
         then(operationalScopeCiService).should()
                 .connect(SCOPE_ID, CI_ID);
@@ -201,7 +223,7 @@ class OperationalScopeCiControllerTest {
     }
 
     /**
-     * Operational Scope-CI 목록 조회 테스트
+     * Operational Scope-CI 현재 목록 조회 테스트
      */
     @Test
     @DisplayName("USER는 Operational Scope에 연결된 CI 목록을 조회할 수 있다.")
@@ -223,7 +245,8 @@ class OperationalScopeCiControllerTest {
                 .andExpect(jsonPath("$.data[0].scopeId").value(1))
                 .andExpect(jsonPath("$.data[0].ciId").value(100))
                 .andExpect(jsonPath("$.data[0].ciCode")
-                        .value("CI-SERVER-001"));
+                        .value("CI-SERVER-001"))
+                .andExpect(jsonPath("$.data[0].effectiveTo").doesNotExist());
 
         then(operationalScopeCiService).should()
                 .getAllByScopeId(SCOPE_ID);
@@ -270,6 +293,84 @@ class OperationalScopeCiControllerTest {
 
         then(operationalScopeCiService).should()
                 .getAllByScopeId(SCOPE_ID);
+    }
+
+    /**
+     * Operational Scope-CI 전체 이력 조회 테스트
+     */
+    @Test
+    @DisplayName("USER는 Operational Scope-CI 전체 연결 이력을 조회할 수 있다.")
+    @WithMockUser(roles = "USER")
+    void getHistory_success() throws Exception {
+
+        given(operationalScopeCiService.getHistoryByScopeId(SCOPE_ID))
+                .willReturn(List.of(
+                        createResponse(),
+                        createHistoryResponse()
+                ));
+
+        mockMvc.perform(get(
+                        "/api/operational-scopes/{scopeId}/cis/history",
+                        SCOPE_ID
+                )
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].effectiveFrom")
+                        .value("2026-11-16T10:00:00"))
+                .andExpect(jsonPath("$.data[0].effectiveTo").doesNotExist())
+                .andExpect(jsonPath("$.data[1].effectiveFrom")
+                        .value("2026-10-01T09:00:00"))
+                .andExpect(jsonPath("$.data[1].effectiveTo")
+                        .value("2026-11-01T18:00:00"));
+
+        then(operationalScopeCiService).should()
+                .getHistoryByScopeId(SCOPE_ID);
+    }
+
+    @Test
+    @DisplayName("연결 이력이 없으면 빈 목록을 반환한다.")
+    @WithMockUser(roles = "USER")
+    void getHistory_empty() throws Exception {
+
+        given(operationalScopeCiService.getHistoryByScopeId(SCOPE_ID))
+                .willReturn(List.of());
+
+        mockMvc.perform(get(
+                        "/api/operational-scopes/{scopeId}/cis/history",
+                        SCOPE_ID
+                ))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.length()").value(0));
+
+        then(operationalScopeCiService).should()
+                .getHistoryByScopeId(SCOPE_ID);
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 Scope의 CI 연결 이력을 조회하면 404를 반환한다.")
+    @WithMockUser(roles = "USER")
+    void getHistory_scopeNotFound() throws Exception {
+
+        given(operationalScopeCiService.getHistoryByScopeId(SCOPE_ID))
+                .willThrow(new BusinessException(
+                        OperationalScopeErrorCode.OPERATIONAL_SCOPE_NOT_FOUND
+                ));
+
+        mockMvc.perform(get(
+                        "/api/operational-scopes/{scopeId}/cis/history",
+                        SCOPE_ID
+                ))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code")
+                        .value("PMIS_OPERATIONAL_SCOPE_005"));
+
+        then(operationalScopeCiService).should()
+                .getHistoryByScopeId(SCOPE_ID);
     }
 
     /**
@@ -410,6 +511,21 @@ class OperationalScopeCiControllerTest {
 
         then(operationalScopeCiService).should(never())
                 .getAllByScopeId(SCOPE_ID);
+    }
+
+    @Test
+    @DisplayName("인증되지 않은 사용자는 CI 연결 이력을 조회할 수 없다.")
+    void getHistory_unauthorized() throws Exception {
+
+        mockMvc.perform(get(
+                        "/api/operational-scopes/{scopeId}/cis/history",
+                        SCOPE_ID
+                ))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+
+        then(operationalScopeCiService).should(never())
+                .getHistoryByScopeId(SCOPE_ID);
     }
 
     @Test

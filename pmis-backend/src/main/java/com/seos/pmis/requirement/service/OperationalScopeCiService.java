@@ -42,7 +42,7 @@ public class OperationalScopeCiService {
                 findConfigurationItem(ciId);
 
         if (operationalScopeCiRepository
-                .existsByOperationalScopeIdAndConfigurationItemId(
+                .existsByOperationalScopeIdAndConfigurationItemIdAndEffectiveToIsNull(
                         scopeId,
                         ciId
                 )) {
@@ -66,7 +66,7 @@ public class OperationalScopeCiService {
     }
 
     /**
-     * Operational Scope에 연결된 Configuration Item 목록 조회
+     * Operational Scope에 현재 연결된 Configuration Item 목록 조회
      */
     public List<OperationalScopeCiResponse> getAllByScopeId(
             Long scopeId
@@ -75,14 +75,16 @@ public class OperationalScopeCiService {
         findOperationalScope(scopeId);
 
         return operationalScopeCiRepository
-                .findAllByOperationalScopeId(scopeId)
+                .findAllByOperationalScopeIdAndEffectiveToIsNullOrderByEffectiveFromDesc(
+                        scopeId
+                )
                 .stream()
                 .map(operationalScopeCiMapper::toResponse)
                 .toList();
     }
 
     /**
-     * Operational Scope와 Configuration Item의 연결 상세 조회
+     * Operational Scope와 Configuration Item의 현재 연결 상세 조회
      */
     public OperationalScopeCiResponse getByScopeIdAndCiId(
             Long scopeId,
@@ -92,11 +94,27 @@ public class OperationalScopeCiService {
         findOperationalScope(scopeId);
 
         OperationalScopeCi operationalScopeCi =
-                findOperationalScopeCi(scopeId, ciId);
+                findActiveOperationalScopeCi(scopeId, ciId);
 
         return operationalScopeCiMapper.toResponse(
                 operationalScopeCi
         );
+    }
+
+    /**
+     * Operational Scope와 Configuration Item의 전체 연결 이력 조회
+     */
+    public List<OperationalScopeCiResponse> getHistoryByScopeId(
+            Long scopeId
+    ) {
+
+        findOperationalScope(scopeId);
+
+        return operationalScopeCiRepository
+                .findAllByOperationalScopeIdOrderByEffectiveFromDesc(scopeId)
+                .stream()
+                .map(operationalScopeCiMapper::toResponse)
+                .toList();
     }
 
     /**
@@ -108,9 +126,9 @@ public class OperationalScopeCiService {
         findOperationalScope(scopeId);
 
         OperationalScopeCi operationalScopeCi =
-                findOperationalScopeCi(scopeId, ciId);
+                findActiveOperationalScopeCi(scopeId, ciId);
 
-        operationalScopeCiRepository.delete(operationalScopeCi);
+        operationalScopeCi.disconnect();
     }
 
     /**
@@ -140,15 +158,15 @@ public class OperationalScopeCiService {
     }
 
     /**
-     * Operational Scope-CI 연결 조회
+     * 활성 Operational Scope-CI 연결 조회
      */
-    private OperationalScopeCi findOperationalScopeCi(
+    private OperationalScopeCi findActiveOperationalScopeCi(
             Long scopeId,
             Long ciId
     ) {
 
         return operationalScopeCiRepository
-                .findByOperationalScopeIdAndConfigurationItemId(
+                .findByOperationalScopeIdAndConfigurationItemIdAndEffectiveToIsNull(
                         scopeId,
                         ciId
                 )

@@ -34,6 +34,8 @@ public class OperationalScopeCiMapper {
                 .ciTypeName(ciType != null ? ciType.getName() : null)
                 .status(configurationItem.getStatus())
                 .environment(configurationItem.getEnvironment())
+                .effectiveFrom(operationalScopeCi.getEffectiveFrom())
+                .effectiveTo(operationalScopeCi.getEffectiveTo())
                 .createdAt(operationalScopeCi.getCreatedAt())
                 .updatedAt(operationalScopeCi.getUpdatedAt())
                 .build();

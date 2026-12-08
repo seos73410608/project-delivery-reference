@@ -38,7 +38,6 @@ public class OperationalScopeCiController {
             @PathVariable Long scopeId,
             @PathVariable Long ciId
     ) {
-
         return ApiResponse.success(
                 "Configuration Item이 Operational Scope에 연결되었습니다.",
                 operationalScopeCiService.connect(scopeId, ciId)
@@ -46,29 +45,45 @@ public class OperationalScopeCiController {
     }
 
     /**
-     * 연결된 Configuration Item 목록 조회
+     * 현재 연결된 Configuration Item 목록 조회
      */
     @Operation(
-            summary = "Operational Scope의 CI 목록 조회",
-            description = "Operational Scope에 연결된 Configuration Item 목록을 조회합니다."
+            summary = "Operational Scope의 현재 CI 목록 조회",
+            description = "현재 Operational Scope에 연결된 Configuration Item 목록을 조회합니다."
     )
     @PreAuthorize("hasRole('USER')")
     @GetMapping
     public ApiResponse<List<OperationalScopeCiResponse>> getAll(
             @PathVariable Long scopeId
     ) {
-
         return ApiResponse.success(
                 operationalScopeCiService.getAllByScopeId(scopeId)
         );
     }
 
     /**
-     * Configuration Item 연결 상세 조회
+     * Configuration Item 연결 전체 이력 조회
+     */
+    @Operation(
+            summary = "Operational Scope-CI 연결 이력 조회",
+            description = "현재 연결 및 과거 연결을 포함한 Operational Scope-CI 전체 이력을 조회합니다."
+    )
+    @PreAuthorize("hasRole('USER')")
+    @GetMapping("/history")
+    public ApiResponse<List<OperationalScopeCiResponse>> getHistory(
+            @PathVariable Long scopeId
+    ) {
+        return ApiResponse.success(
+                operationalScopeCiService.getHistoryByScopeId(scopeId)
+        );
+    }
+
+    /**
+     * 현재 Configuration Item 연결 상세 조회
      */
     @Operation(
             summary = "Operational Scope-CI 연결 상세 조회",
-            description = "Operational Scope와 Configuration Item의 연결 정보를 조회합니다."
+            description = "현재 활성 상태인 Operational Scope와 Configuration Item의 연결 정보를 조회합니다."
     )
     @PreAuthorize("hasRole('USER')")
     @GetMapping("/{ciId}")
@@ -76,7 +91,6 @@ public class OperationalScopeCiController {
             @PathVariable Long scopeId,
             @PathVariable Long ciId
     ) {
-
         return ApiResponse.success(
                 operationalScopeCiService.getByScopeIdAndCiId(
                         scopeId,
@@ -98,7 +112,6 @@ public class OperationalScopeCiController {
             @PathVariable Long scopeId,
             @PathVariable Long ciId
     ) {
-
         operationalScopeCiService.disconnect(scopeId, ciId);
 
         return ApiResponse.success(
