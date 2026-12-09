@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.relationship.mapper;
 
 import com.seos.cmdb.relationship.dto.response.CiRelationshipResponse;
@@ -35,6 +36,8 @@ public class CiRelationshipMapper {
                 )
                 .description(relationship.getDescription())
                 .status(relationship.getStatus())
+                .effectiveFrom(relationship.getEffectiveFrom())
+                .effectiveTo(relationship.getEffectiveTo())
                 .deactivatedAt(relationship.getDeactivatedAt())
                 .deactivatedBy(
                         relationship.getDeactivatedBy() != null

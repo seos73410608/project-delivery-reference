@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.relationship.controller;
 
 import com.seos.cmdb.relationship.dto.request.CreateCiRelationshipRequest;
@@ -12,12 +13,12 @@ import com.seos.common.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.validation.Valid;
 import java.util.List;
 
 @Tag(
@@ -86,6 +87,21 @@ public class CiRelationshipController {
 
         return ApiResponse.success(
                 ciRelationshipService.getById(id)
+        );
+    }
+
+    /**
+     * Configuration Item 관계 이력 조회
+     */
+    @Operation(summary = "Configuration Item 관계 이력 조회")
+    @PreAuthorize("hasRole('USER')")
+    @GetMapping("/api/ci-relationships/{id}/history")
+    public ApiResponse<List<CiRelationshipResponse>> getHistory(
+            @PathVariable Long id
+    ) {
+
+        return ApiResponse.success(
+                ciRelationshipService.getHistory(id)
         );
     }
 

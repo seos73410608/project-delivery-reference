@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.relationship.repository;
 
 import com.seos.cmdb.relationship.entity.CiRelationship;
@@ -13,10 +14,23 @@ public interface CiRelationshipRepository
         extends JpaRepository<CiRelationship, Long> {
 
     /**
-     * 출발 CI, 도착 CI, 관계 유형으로 기존 관계 조회
-     * 비활성 관계도 조회하여 재활성화할 수 있도록 한다.
+     * 현재 유효한 관계 조회
+     *
+     * 동일한 출발 CI, 도착 CI, 관계 유형 조합에서
+     * 종료되지 않은 관계만 조회한다.
      */
-    Optional<CiRelationship> findBySourceCi_IdAndTargetCi_IdAndRelationshipType_Id(
+    Optional<CiRelationship>
+    findBySourceCi_IdAndTargetCi_IdAndRelationshipType_IdAndEffectiveToIsNull(
+            Long sourceCiId,
+            Long targetCiId,
+            Long relationshipTypeId
+    );
+
+    /**
+     * 출발 CI, 도착 CI, 관계 유형에 해당하는 전체 관계 이력 조회
+     */
+    List<CiRelationship>
+    findAllBySourceCi_IdAndTargetCi_IdAndRelationshipType_IdOrderByEffectiveFromDesc(
             Long sourceCiId,
             Long targetCiId,
             Long relationshipTypeId

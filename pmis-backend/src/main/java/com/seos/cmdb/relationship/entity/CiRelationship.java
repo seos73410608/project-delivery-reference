@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.relationship.entity;
 
 import com.seos.cmdb.ci.entity.ConfigurationItem;
@@ -15,19 +16,7 @@ import java.time.LocalDateTime;
 @Getter
 @Entity
 @Builder
-@Table(
-        name = "ci_relationships",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uk_ci_relationships_source_target_type",
-                        columnNames = {
-                                "source_ci_id",
-                                "target_ci_id",
-                                "relationship_type_id"
-                        }
-                )
-        }
-)
+@Table(name = "ci_relationships")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class CiRelationship extends BaseEntity {
@@ -56,6 +45,12 @@ public class CiRelationship extends BaseEntity {
     @Column(nullable = false, length = 20)
     private RelationshipStatus status = RelationshipStatus.ACTIVE;
 
+    @Column(name = "effective_from", nullable = false, updatable = false)
+    private LocalDateTime effectiveFrom;
+
+    @Column(name = "effective_to")
+    private LocalDateTime effectiveTo;
+
     private LocalDateTime deactivatedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -64,6 +59,13 @@ public class CiRelationship extends BaseEntity {
 
     @Column(length = 500)
     private String deactivationReason;
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.effectiveFrom == null) {
+            this.effectiveFrom = LocalDateTime.now();
+        }
+    }
 
     public void updateDescription(String description) {
         this.description = description;
@@ -74,20 +76,12 @@ public class CiRelationship extends BaseEntity {
             return;
         }
 
+        LocalDateTime now = LocalDateTime.now();
+
         this.status = RelationshipStatus.INACTIVE;
-        this.deactivatedAt = LocalDateTime.now();
+        this.effectiveTo = now;
+        this.deactivatedAt = now;
         this.deactivatedBy = actor;
         this.deactivationReason = reason;
-    }
-
-    public void reactivate() {
-        if (this.status == RelationshipStatus.ACTIVE) {
-            return;
-        }
-
-        this.status = RelationshipStatus.ACTIVE;
-        this.deactivatedAt = null;
-        this.deactivatedBy = null;
-        this.deactivationReason = null;
     }
 }

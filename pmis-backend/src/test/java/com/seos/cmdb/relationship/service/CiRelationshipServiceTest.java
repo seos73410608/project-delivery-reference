@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.relationship.service;
 
 import com.seos.cmdb.ci.entity.ConfigurationItem;
@@ -6,29 +7,29 @@ import com.seos.cmdb.relationship.dto.request.CreateCiRelationshipRequest;
 import com.seos.cmdb.relationship.dto.request.UpdateCiRelationshipRequest;
 import com.seos.cmdb.relationship.dto.response.CiRelationshipResponse;
 import com.seos.cmdb.relationship.dto.response.CiRelationshipTypeResponse;
-import com.seos.cmdb.relationship.entity.RelationshipDirection;
-import com.seos.pmis.auth.security.principal.UserPrincipal;
-import com.seos.pmis.user.entity.User;
-import com.seos.pmis.user.repository.UserRepository;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-
-import java.util.List;
 import com.seos.cmdb.relationship.entity.CiRelationship;
 import com.seos.cmdb.relationship.entity.CiRelationshipType;
+import com.seos.cmdb.relationship.entity.RelationshipDirection;
 import com.seos.cmdb.relationship.entity.RelationshipStatus;
 import com.seos.cmdb.relationship.exception.CiRelationshipErrorCode;
 import com.seos.cmdb.relationship.mapper.CiRelationshipMapper;
 import com.seos.cmdb.relationship.repository.CiRelationshipRepository;
 import com.seos.cmdb.relationship.repository.CiRelationshipTypeRepository;
 import com.seos.common.exception.BusinessException;
+import com.seos.pmis.auth.security.principal.UserPrincipal;
+import com.seos.pmis.user.entity.User;
+import com.seos.pmis.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -95,7 +96,6 @@ class CiRelationshipServiceTest {
 
     @Test
     void create_신규_관계를_생성한다() {
-        // given
         CreateCiRelationshipRequest request =
                 mock(CreateCiRelationshipRequest.class);
 
@@ -110,7 +110,7 @@ class CiRelationshipServiceTest {
         when(relationshipTypeRepository.findById(1L))
                 .thenReturn(Optional.of(relationshipType));
         when(relationshipRepository
-                .findBySourceCi_IdAndTargetCi_IdAndRelationshipType_Id(
+                .findBySourceCi_IdAndTargetCi_IdAndRelationshipType_IdAndEffectiveToIsNull(
                         100L, 200L, 1L
                 ))
                 .thenReturn(Optional.empty());
@@ -120,11 +120,9 @@ class CiRelationshipServiceTest {
         when(relationshipMapper.toResponse(any(CiRelationship.class)))
                 .thenReturn(response);
 
-        // when
         CiRelationshipResponse result =
                 relationshipService.create(100L, request);
 
-        // then
         assertThat(result.getStatus()).isEqualTo(RelationshipStatus.ACTIVE);
 
         verify(relationshipRepository).save(any(CiRelationship.class));
@@ -132,7 +130,6 @@ class CiRelationshipServiceTest {
 
     @Test
     void create_이미_ACTIVE인_관계는_기존_관계를_그대로_반환한다() {
-        // given
         CreateCiRelationshipRequest request =
                 mock(CreateCiRelationshipRequest.class);
 
@@ -155,18 +152,16 @@ class CiRelationshipServiceTest {
         when(relationshipTypeRepository.findById(1L))
                 .thenReturn(Optional.of(relationshipType));
         when(relationshipRepository
-                .findBySourceCi_IdAndTargetCi_IdAndRelationshipType_Id(
+                .findBySourceCi_IdAndTargetCi_IdAndRelationshipType_IdAndEffectiveToIsNull(
                         100L, 200L, 1L
                 ))
                 .thenReturn(Optional.of(existing));
         when(relationshipMapper.toResponse(existing))
                 .thenReturn(response);
 
-        // when
         CiRelationshipResponse result =
                 relationshipService.create(100L, request);
 
-        // then
         assertThat(result.getId()).isEqualTo(10L);
         assertThat(existing.getDescription()).isEqualTo("기존 설명");
         assertThat(existing.getStatus()).isEqualTo(RelationshipStatus.ACTIVE);
@@ -176,8 +171,7 @@ class CiRelationshipServiceTest {
     }
 
     @Test
-    void create_INACTIVE_관계는_기존_ID를_유지하고_재활성화한다() {
-        // given
+    void create_INACTIVE_관계는_기존_이력을_유지하고_새_ID로_생성한다() {
         CreateCiRelationshipRequest request =
                 mock(CreateCiRelationshipRequest.class);
 
@@ -185,13 +179,22 @@ class CiRelationshipServiceTest {
         when(request.getRelationshipTypeId()).thenReturn(1L);
         when(request.getDescription()).thenReturn("재등록된 설명");
 
-        CiRelationship existing = CiRelationship.builder()
+        LocalDateTime deactivatedAt = LocalDateTime.now().minusDays(1);
+
+        User previousActor = mock(User.class);
+
+        CiRelationship previous = CiRelationship.builder()
                 .id(10L)
                 .sourceCi(sourceCi)
                 .targetCi(targetCi)
                 .relationshipType(relationshipType)
                 .description("이전 설명")
                 .status(RelationshipStatus.INACTIVE)
+                .effectiveFrom(deactivatedAt.minusDays(10))
+                .effectiveTo(deactivatedAt)
+                .deactivatedAt(deactivatedAt)
+                .deactivatedBy(previousActor)
+                .deactivationReason("이전 종료 사유")
                 .build();
 
         when(configurationItemRepository.findById(100L))
@@ -201,31 +204,44 @@ class CiRelationshipServiceTest {
         when(relationshipTypeRepository.findById(1L))
                 .thenReturn(Optional.of(relationshipType));
         when(relationshipRepository
-                .findBySourceCi_IdAndTargetCi_IdAndRelationshipType_Id(
+                .findBySourceCi_IdAndTargetCi_IdAndRelationshipType_IdAndEffectiveToIsNull(
                         100L, 200L, 1L
                 ))
-                .thenReturn(Optional.of(existing));
-        when(relationshipMapper.toResponse(existing))
+                .thenReturn(Optional.empty());
+
+        when(relationshipRepository.save(any(CiRelationship.class)))
+                .thenAnswer(invocation -> {
+                    CiRelationship saved = invocation.getArgument(0);
+                    return saved;
+                });
+
+        when(relationshipMapper.toResponse(any(CiRelationship.class)))
                 .thenReturn(response);
 
-        // when
         relationshipService.create(100L, request);
 
-        // then
-        assertThat(existing.getId()).isEqualTo(10L);
-        assertThat(existing.getStatus()).isEqualTo(RelationshipStatus.ACTIVE);
-        assertThat(existing.getDescription()).isEqualTo("재등록된 설명");
-        assertThat(existing.getDeactivatedAt()).isNull();
-        assertThat(existing.getDeactivatedBy()).isNull();
-        assertThat(existing.getDeactivationReason()).isNull();
+        verify(relationshipRepository).save(argThat(saved ->
+                saved.getId() == null
+                        && saved.getStatus() == RelationshipStatus.ACTIVE
+                        && "재등록된 설명".equals(saved.getDescription())
+                        && saved.getSourceCi() == sourceCi
+                        && saved.getTargetCi() == targetCi
+                        && saved.getRelationshipType() == relationshipType
+                        && saved.getEffectiveTo() == null
+        ));
 
-        verify(relationshipRepository, never()).save(any());
-        verify(relationshipMapper).toResponse(existing);
+        assertThat(previous.getId()).isEqualTo(10L);
+        assertThat(previous.getStatus()).isEqualTo(RelationshipStatus.INACTIVE);
+        assertThat(previous.getEffectiveTo()).isEqualTo(deactivatedAt);
+        assertThat(previous.getDeactivatedAt()).isEqualTo(deactivatedAt);
+        assertThat(previous.getDeactivatedBy()).isSameAs(previousActor);
+        assertThat(previous.getDeactivationReason()).isEqualTo("이전 종료 사유");
+
+        verify(relationshipMapper).toResponse(any(CiRelationship.class));
     }
 
     @Test
-    void create_비활성화된_Type으로_INACTIVE_관계를_재활성화할_수_없다() {
-        // given
+    void create_비활성화된_Type으로_관계를_재연결할_수_없다() {
         CreateCiRelationshipRequest request =
                 mock(CreateCiRelationshipRequest.class);
 
@@ -239,14 +255,6 @@ class CiRelationshipServiceTest {
                 .enabled(false)
                 .build();
 
-        CiRelationship existing = CiRelationship.builder()
-                .id(10L)
-                .sourceCi(sourceCi)
-                .targetCi(targetCi)
-                .relationshipType(disabledType)
-                .status(RelationshipStatus.INACTIVE)
-                .build();
-
         when(configurationItemRepository.findById(100L))
                 .thenReturn(Optional.of(sourceCi));
         when(configurationItemRepository.findById(200L))
@@ -254,24 +262,21 @@ class CiRelationshipServiceTest {
         when(relationshipTypeRepository.findById(1L))
                 .thenReturn(Optional.of(disabledType));
         when(relationshipRepository
-                .findBySourceCi_IdAndTargetCi_IdAndRelationshipType_Id(
+                .findBySourceCi_IdAndTargetCi_IdAndRelationshipType_IdAndEffectiveToIsNull(
                         100L, 200L, 1L
                 ))
-                .thenReturn(Optional.of(existing));
+                .thenReturn(Optional.empty());
 
-        // when & then
         assertThatThrownBy(() -> relationshipService.create(100L, request))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(CiRelationshipErrorCode.RELATIONSHIP_TYPE_DISABLED);
 
-        assertThat(existing.getStatus()).isEqualTo(RelationshipStatus.INACTIVE);
         verify(relationshipRepository, never()).save(any());
     }
 
     @Test
     void create_자기_자신과의_관계는_생성할_수_없다() {
-        // given
         CreateCiRelationshipRequest request =
                 mock(CreateCiRelationshipRequest.class);
 
@@ -280,7 +285,6 @@ class CiRelationshipServiceTest {
         when(configurationItemRepository.findById(100L))
                 .thenReturn(Optional.of(sourceCi));
 
-        // when & then
         assertThatThrownBy(() -> relationshipService.create(100L, request))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
@@ -311,6 +315,53 @@ class CiRelationshipServiceTest {
         assertThat(result).isSameAs(response);
         verify(relationshipRepository).findById(10L);
         verify(relationshipMapper).toResponse(existing);
+    }
+
+    @Test
+    void getHistory_동일한_관계의_전체_이력을_최신순으로_조회한다() {
+        CiRelationship current = CiRelationship.builder()
+                .id(20L)
+                .sourceCi(sourceCi)
+                .targetCi(targetCi)
+                .relationshipType(relationshipType)
+                .status(RelationshipStatus.ACTIVE)
+                .build();
+
+        CiRelationship previous = CiRelationship.builder()
+                .id(10L)
+                .sourceCi(sourceCi)
+                .targetCi(targetCi)
+                .relationshipType(relationshipType)
+                .status(RelationshipStatus.INACTIVE)
+                .build();
+
+        CiRelationshipResponse currentResponse =
+                CiRelationshipResponse.builder().id(20L).build();
+        CiRelationshipResponse previousResponse =
+                CiRelationshipResponse.builder().id(10L).build();
+
+        when(relationshipRepository.findById(20L))
+                .thenReturn(Optional.of(current));
+        when(relationshipRepository
+                .findAllBySourceCi_IdAndTargetCi_IdAndRelationshipType_IdOrderByEffectiveFromDesc(
+                        100L, 200L, 1L
+                ))
+                .thenReturn(List.of(current, previous));
+        when(relationshipMapper.toResponse(current))
+                .thenReturn(currentResponse);
+        when(relationshipMapper.toResponse(previous))
+                .thenReturn(previousResponse);
+
+        List<CiRelationshipResponse> result =
+                relationshipService.getHistory(20L);
+
+        assertThat(result).containsExactly(currentResponse, previousResponse);
+
+        verify(relationshipRepository).findById(20L);
+        verify(relationshipRepository)
+                .findAllBySourceCi_IdAndTargetCi_IdAndRelationshipType_IdOrderByEffectiveFromDesc(
+                        100L, 200L, 1L
+                );
     }
 
     @Test
@@ -353,9 +404,7 @@ class CiRelationshipServiceTest {
                 .thenReturn(Optional.of(sourceCi));
 
         assertThatThrownBy(() ->
-                relationshipService.getAllForCi(
-                        100L, null, null, null
-                )
+                relationshipService.getAllForCi(100L, null, null, null)
         )
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
@@ -400,7 +449,7 @@ class CiRelationshipServiceTest {
     }
 
     @Test
-    void deactivate_인증된_사용자와_사유를_기록한다() {
+    void deactivate_인증된_사용자와_사유_및_종료일시를_기록한다() {
         CiRelationship existing = CiRelationship.builder()
                 .id(10L)
                 .sourceCi(sourceCi)
@@ -445,7 +494,10 @@ class CiRelationshipServiceTest {
 
             assertThat(existing.getStatus())
                     .isEqualTo(RelationshipStatus.INACTIVE);
+            assertThat(existing.getEffectiveTo()).isNotNull();
             assertThat(existing.getDeactivatedAt()).isNotNull();
+            assertThat(existing.getEffectiveTo())
+                    .isEqualTo(existing.getDeactivatedAt());
             assertThat(existing.getDeactivatedBy()).isSameAs(actor);
             assertThat(existing.getDeactivationReason())
                     .isEqualTo("서버 교체에 따른 관계 종료");

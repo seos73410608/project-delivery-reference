@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.relationship.dto.response;
 
 import com.seos.cmdb.relationship.entity.RelationshipStatus;
@@ -33,6 +34,10 @@ public class CiRelationshipResponse {
     private String description;
 
     private RelationshipStatus status;
+
+    private LocalDateTime effectiveFrom;
+
+    private LocalDateTime effectiveTo;
 
     private LocalDateTime deactivatedAt;
 

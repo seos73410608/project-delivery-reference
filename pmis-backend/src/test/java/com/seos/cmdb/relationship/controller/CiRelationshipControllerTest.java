@@ -134,6 +134,54 @@ class CiRelationshipControllerTest {
         then(ciRelationshipService).should().getById(10L);
     }
 
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void getHistory_USER는_관계_이력을_조회할_수_있다() throws Exception {
+        CiRelationshipResponse previous = CiRelationshipResponse.builder()
+                .id(9L)
+                .sourceCiId(1L)
+                .targetCiId(2L)
+                .relationshipTypeId(1L)
+                .status(RelationshipStatus.INACTIVE)
+                .build();
+
+        given(ciRelationshipService.getHistory(10L))
+                .willReturn(List.of(createResponse(), previous));
+
+        mockMvc.perform(get("/api/ci-relationships/10/history"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].id").value(10))
+                .andExpect(jsonPath("$.data[1].id").value(9));
+
+        then(ciRelationshipService).should().getHistory(10L);
+    }
+
+    @Test
+    @WithMockUser(roles = "PM")
+    void getHistory_PM도_관계_이력을_조회할_수_있다() throws Exception {
+        given(ciRelationshipService.getHistory(10L))
+                .willReturn(List.of(createResponse()));
+
+        mockMvc.perform(get("/api/ci-relationships/10/history"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        then(ciRelationshipService).should().getHistory(10L);
+    }
+
+    @Test
+    void getHistory_미인증_사용자는_조회할_수_없다() throws Exception {
+        mockMvc.perform(get("/api/ci-relationships/10/history"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+
+        then(ciRelationshipService).should(never()).getHistory(any());
+    }
+
+
     @Test
     @WithMockUser(roles = "PM")
     void update_PM은_관계_설명을_수정할_수_있다() throws Exception {

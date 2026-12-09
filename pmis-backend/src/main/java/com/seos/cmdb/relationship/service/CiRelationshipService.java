@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.relationship.service;
 
 import com.seos.cmdb.ci.entity.ConfigurationItem;
@@ -41,8 +42,8 @@ public class CiRelationshipService {
     /**
      * CI 관계 생성
      *
-     * 동일한 ACTIVE 관계는 기존 데이터를 반환하고,
-     * INACTIVE 관계는 기존 ID를 유지하여 재활성화한다.
+     * 동일한 ACTIVE 관계가 존재하면 기존 데이터를 반환한다.
+     * 활성 관계가 없으면 새로운 이력 행을 생성한다.
      */
     @Transactional
     public CiRelationshipResponse create(
@@ -62,23 +63,12 @@ public class CiRelationshipService {
                 findRelationshipType(request.getRelationshipTypeId());
 
         return relationshipRepository
-                .findBySourceCi_IdAndTargetCi_IdAndRelationshipType_Id(
+                .findBySourceCi_IdAndTargetCi_IdAndRelationshipType_IdAndEffectiveToIsNull(
                         sourceCiId,
                         request.getTargetCiId(),
                         request.getRelationshipTypeId()
                 )
-                .map(existing -> {
-                    if (existing.getStatus() == RelationshipStatus.ACTIVE) {
-                        return relationshipMapper.toResponse(existing);
-                    }
-
-                    validateRelationshipTypeEnabled(relationshipType);
-
-                    existing.reactivate();
-                    existing.updateDescription(request.getDescription());
-
-                    return relationshipMapper.toResponse(existing);
-                })
+                .map(relationshipMapper::toResponse)
                 .orElseGet(() -> {
                     validateRelationshipTypeEnabled(relationshipType);
 
@@ -102,6 +92,26 @@ public class CiRelationshipService {
         return relationshipMapper.toResponse(
                 findRelationship(relationshipId)
         );
+    }
+
+    /**
+     * CI 관계 전체 이력 조회
+     *
+     * 기준 관계와 동일한 출발 CI, 도착 CI, 관계 유형을 가진
+     * 모든 이력 행을 시작일시 역순으로 반환한다.
+     */
+    public List<CiRelationshipResponse> getHistory(Long relationshipId) {
+        CiRelationship relationship = findRelationship(relationshipId);
+
+        return relationshipRepository
+                .findAllBySourceCi_IdAndTargetCi_IdAndRelationshipType_IdOrderByEffectiveFromDesc(
+                        relationship.getSourceCi().getId(),
+                        relationship.getTargetCi().getId(),
+                        relationship.getRelationshipType().getId()
+                )
+                .stream()
+                .map(relationshipMapper::toResponse)
+                .toList();
     }
 
     /**
