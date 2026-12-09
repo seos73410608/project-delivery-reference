@@ -14,6 +14,8 @@ import com.seos.pmis.auth.security.handler.JwtAuthenticationEntryPoint;
 import com.seos.pmis.auth.security.jwt.JwtProvider;
 import com.seos.pmis.auth.service.CustomUserDetailsService;
 import com.seos.pmis.config.security.SecurityConfig;
+import com.seos.cmdb.relationship.dto.request.CreateCiRelationshipTypeRequest;
+import com.seos.cmdb.relationship.dto.request.UpdateCiRelationshipTypeRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -252,6 +254,132 @@ class CiRelationshipControllerTest {
                 .andExpect(jsonPath("$.success").value(true));
 
         then(ciRelationshipService).should().getRelationshipTypes(true);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void createRelationshipType_ADMIN은_관계_유형을_생성할_수_있다() throws Exception {
+        given(ciRelationshipService.createRelationshipType(
+                any(CreateCiRelationshipTypeRequest.class)
+        )).willReturn(createTypeResponse());
+
+        String request = """
+                {
+                    "code": "HOSTED_ON",
+                    "name": "호스팅",
+                    "description": "호스팅 관계",
+                    "sortOrder": 2
+                }
+                """;
+
+        mockMvc.perform(post("/api/ci-relationship-types")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.code").value("DEPENDS_ON"));
+
+        then(ciRelationshipService).should()
+                .createRelationshipType(any(CreateCiRelationshipTypeRequest.class));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void updateRelationshipType_ADMIN은_관계_유형을_수정할_수_있다() throws Exception {
+        given(ciRelationshipService.updateRelationshipType(
+                eq(1L),
+                any(UpdateCiRelationshipTypeRequest.class)
+        )).willReturn(createTypeResponse());
+
+        String request = """
+                {
+                    "name": "호스팅 서버",
+                    "description": "수정된 관계 설명",
+                    "sortOrder": 5
+                }
+                """;
+
+        mockMvc.perform(put("/api/ci-relationship-types/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        then(ciRelationshipService).should()
+                .updateRelationshipType(
+                        eq(1L),
+                        any(UpdateCiRelationshipTypeRequest.class)
+                );
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void enableRelationshipType_ADMIN은_관계_유형을_활성화할_수_있다() throws Exception {
+        given(ciRelationshipService.enableRelationshipType(1L))
+                .willReturn(createTypeResponse());
+
+        mockMvc.perform(patch("/api/ci-relationship-types/1/enable"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        then(ciRelationshipService).should().enableRelationshipType(1L);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void disableRelationshipType_ADMIN은_관계_유형을_비활성화할_수_있다() throws Exception {
+        given(ciRelationshipService.disableRelationshipType(1L))
+                .willReturn(createTypeResponse());
+
+        mockMvc.perform(patch("/api/ci-relationship-types/1/disable"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        then(ciRelationshipService).should().disableRelationshipType(1L);
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void createRelationshipType_USER는_관계_유형을_생성할_수_없다() throws Exception {
+        String request = """
+                {
+                    "code": "HOSTED_ON",
+                    "name": "호스팅",
+                    "description": "호스팅 관계",
+                    "sortOrder": 2
+                }
+                """;
+
+        mockMvc.perform(post("/api/ci-relationship-types")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isForbidden());
+
+        then(ciRelationshipService).should(never())
+                .createRelationshipType(any(CreateCiRelationshipTypeRequest.class));
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void updateRelationshipType_USER는_관계_유형을_수정할_수_없다() throws Exception {
+        String request = """
+                {
+                    "name": "수정된 이름",
+                    "description": "수정된 설명",
+                    "sortOrder": 3
+                }
+                """;
+
+        mockMvc.perform(put("/api/ci-relationship-types/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isForbidden());
+
+        then(ciRelationshipService).should(never())
+                .updateRelationshipType(
+                        eq(1L),
+                        any(UpdateCiRelationshipTypeRequest.class)
+                );
     }
 
     @Test

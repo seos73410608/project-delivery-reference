@@ -2,8 +2,10 @@
 package com.seos.cmdb.relationship.controller;
 
 import com.seos.cmdb.relationship.dto.request.CreateCiRelationshipRequest;
+import com.seos.cmdb.relationship.dto.request.CreateCiRelationshipTypeRequest;
 import com.seos.cmdb.relationship.dto.request.DeactivateCiRelationshipRequest;
 import com.seos.cmdb.relationship.dto.request.UpdateCiRelationshipRequest;
+import com.seos.cmdb.relationship.dto.request.UpdateCiRelationshipTypeRequest;
 import com.seos.cmdb.relationship.dto.response.CiRelationshipResponse;
 import com.seos.cmdb.relationship.dto.response.CiRelationshipTypeResponse;
 import com.seos.cmdb.relationship.entity.RelationshipDirection;
@@ -13,12 +15,12 @@ import com.seos.common.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import jakarta.validation.Valid;
 import java.util.List;
 
 @Tag(
@@ -42,7 +44,6 @@ public class CiRelationshipController {
             @PathVariable Long ciId,
             @Valid @RequestBody CreateCiRelationshipRequest request
     ) {
-
         return ApiResponse.success(
                 "Configuration Item 관계가 생성되었습니다.",
                 ciRelationshipService.create(ciId, request)
@@ -64,7 +65,6 @@ public class CiRelationshipController {
             @Parameter(description = "관계 유형 ID")
             @RequestParam(required = false) Long relationshipTypeId
     ) {
-
         return ApiResponse.success(
                 ciRelationshipService.getAllForCi(
                         ciId,
@@ -84,7 +84,6 @@ public class CiRelationshipController {
     public ApiResponse<CiRelationshipResponse> getById(
             @PathVariable Long id
     ) {
-
         return ApiResponse.success(
                 ciRelationshipService.getById(id)
         );
@@ -99,7 +98,6 @@ public class CiRelationshipController {
     public ApiResponse<List<CiRelationshipResponse>> getHistory(
             @PathVariable Long id
     ) {
-
         return ApiResponse.success(
                 ciRelationshipService.getHistory(id)
         );
@@ -115,7 +113,6 @@ public class CiRelationshipController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateCiRelationshipRequest request
     ) {
-
         return ApiResponse.success(
                 "Configuration Item 관계가 수정되었습니다.",
                 ciRelationshipService.update(id, request)
@@ -132,7 +129,6 @@ public class CiRelationshipController {
             @PathVariable Long id,
             @Valid @RequestBody DeactivateCiRelationshipRequest request
     ) {
-
         return ApiResponse.success(
                 "Configuration Item 관계가 비활성화되었습니다.",
                 ciRelationshipService.deactivate(id, request.getReason())
@@ -146,7 +142,6 @@ public class CiRelationshipController {
     @PreAuthorize("hasRole('USER')")
     @GetMapping("/api/ci-relationship-types")
     public ApiResponse<List<CiRelationshipTypeResponse>> getEnabledRelationshipTypes() {
-
         return ApiResponse.success(
                 ciRelationshipService.getRelationshipTypes(false)
         );
@@ -159,9 +154,70 @@ public class CiRelationshipController {
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/api/ci-relationship-types/all")
     public ApiResponse<List<CiRelationshipTypeResponse>> getAllRelationshipTypes() {
-
         return ApiResponse.success(
                 ciRelationshipService.getRelationshipTypes(true)
+        );
+    }
+
+    /**
+     * Relationship Type 생성
+     */
+    @Operation(summary = "Configuration Item 관계 유형 생성")
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/api/ci-relationship-types")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<CiRelationshipTypeResponse> createRelationshipType(
+            @Valid @RequestBody CreateCiRelationshipTypeRequest request
+    ) {
+        return ApiResponse.success(
+                "Configuration Item 관계 유형이 생성되었습니다.",
+                ciRelationshipService.createRelationshipType(request)
+        );
+    }
+
+    /**
+     * Relationship Type 수정
+     */
+    @Operation(summary = "Configuration Item 관계 유형 수정")
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/api/ci-relationship-types/{id}")
+    public ApiResponse<CiRelationshipTypeResponse> updateRelationshipType(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateCiRelationshipTypeRequest request
+    ) {
+        return ApiResponse.success(
+                "Configuration Item 관계 유형이 수정되었습니다.",
+                ciRelationshipService.updateRelationshipType(id, request)
+        );
+    }
+
+    /**
+     * Relationship Type 활성화
+     */
+    @Operation(summary = "Configuration Item 관계 유형 활성화")
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/api/ci-relationship-types/{id}/enable")
+    public ApiResponse<CiRelationshipTypeResponse> enableRelationshipType(
+            @PathVariable Long id
+    ) {
+        return ApiResponse.success(
+                "Configuration Item 관계 유형이 활성화되었습니다.",
+                ciRelationshipService.enableRelationshipType(id)
+        );
+    }
+
+    /**
+     * Relationship Type 비활성화
+     */
+    @Operation(summary = "Configuration Item 관계 유형 비활성화")
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/api/ci-relationship-types/{id}/disable")
+    public ApiResponse<CiRelationshipTypeResponse> disableRelationshipType(
+            @PathVariable Long id
+    ) {
+        return ApiResponse.success(
+                "Configuration Item 관계 유형이 비활성화되었습니다.",
+                ciRelationshipService.disableRelationshipType(id)
         );
     }
 }

@@ -4,7 +4,9 @@ package com.seos.cmdb.relationship.service;
 import com.seos.cmdb.ci.entity.ConfigurationItem;
 import com.seos.cmdb.ci.repository.ConfigurationItemRepository;
 import com.seos.cmdb.relationship.dto.request.CreateCiRelationshipRequest;
+import com.seos.cmdb.relationship.dto.request.CreateCiRelationshipTypeRequest;
 import com.seos.cmdb.relationship.dto.request.UpdateCiRelationshipRequest;
+import com.seos.cmdb.relationship.dto.request.UpdateCiRelationshipTypeRequest;
 import com.seos.cmdb.relationship.dto.response.CiRelationshipResponse;
 import com.seos.cmdb.relationship.dto.response.CiRelationshipTypeResponse;
 import com.seos.cmdb.relationship.entity.CiRelationship;
@@ -96,9 +98,6 @@ public class CiRelationshipService {
 
     /**
      * CI 관계 전체 이력 조회
-     *
-     * 기준 관계와 동일한 출발 CI, 도착 CI, 관계 유형을 가진
-     * 모든 이력 행을 시작일시 역순으로 반환한다.
      */
     public List<CiRelationshipResponse> getHistory(Long relationshipId) {
         CiRelationship relationship = findRelationship(relationshipId);
@@ -153,8 +152,6 @@ public class CiRelationshipService {
 
     /**
      * CI 관계 설명 수정
-     *
-     * 관계 식별자(source, target, type)는 변경하지 않는다.
      */
     @Transactional
     public CiRelationshipResponse update(
@@ -182,6 +179,84 @@ public class CiRelationshipService {
         relationship.deactivate(actor, reason);
 
         return relationshipMapper.toResponse(relationship);
+    }
+
+    /**
+     * Relationship Type 생성
+     */
+    @Transactional
+    public CiRelationshipTypeResponse createRelationshipType(
+            CreateCiRelationshipTypeRequest request
+    ) {
+        if (relationshipTypeRepository.existsByCode(request.getCode())) {
+            throw new BusinessException(
+                    CiRelationshipErrorCode.RELATIONSHIP_TYPE_CODE_DUPLICATE
+            );
+        }
+
+        CiRelationshipType relationshipType = CiRelationshipType.builder()
+                .code(request.getCode())
+                .name(request.getName())
+                .description(request.getDescription())
+                .enabled(true)
+                .sortOrder(request.getSortOrder())
+                .build();
+
+        return relationshipMapper.toTypeResponse(
+                relationshipTypeRepository.save(relationshipType)
+        );
+    }
+
+    /**
+     * Relationship Type 수정
+     *
+     * 코드와 기존 관계 참조는 변경하지 않는다.
+     */
+    @Transactional
+    public CiRelationshipTypeResponse updateRelationshipType(
+            Long relationshipTypeId,
+            UpdateCiRelationshipTypeRequest request
+    ) {
+        CiRelationshipType relationshipType =
+                findRelationshipType(relationshipTypeId);
+
+        relationshipType.update(
+                request.getName(),
+                request.getDescription(),
+                request.getSortOrder()
+        );
+
+        return relationshipMapper.toTypeResponse(relationshipType);
+    }
+
+    /**
+     * Relationship Type 활성화
+     */
+    @Transactional
+    public CiRelationshipTypeResponse enableRelationshipType(
+            Long relationshipTypeId
+    ) {
+        CiRelationshipType relationshipType =
+                findRelationshipType(relationshipTypeId);
+
+        relationshipType.enable();
+
+        return relationshipMapper.toTypeResponse(relationshipType);
+    }
+
+    /**
+     * Relationship Type 비활성화
+     */
+    @Transactional
+    public CiRelationshipTypeResponse disableRelationshipType(
+            Long relationshipTypeId
+    ) {
+        CiRelationshipType relationshipType =
+                findRelationshipType(relationshipTypeId);
+
+        relationshipType.disable();
+
+        return relationshipMapper.toTypeResponse(relationshipType);
     }
 
     /**

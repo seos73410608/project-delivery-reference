@@ -19,6 +19,8 @@ import com.seos.common.exception.BusinessException;
 import com.seos.pmis.auth.security.principal.UserPrincipal;
 import com.seos.pmis.user.entity.User;
 import com.seos.pmis.user.repository.UserRepository;
+import com.seos.cmdb.relationship.dto.request.CreateCiRelationshipTypeRequest;
+import com.seos.cmdb.relationship.dto.request.UpdateCiRelationshipTypeRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,6 +37,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -530,5 +534,137 @@ class CiRelationshipServiceTest {
                 .findAllByEnabledTrueOrderBySortOrderAscNameAsc();
         verify(relationshipTypeRepository, never())
                 .findAllByOrderBySortOrderAscNameAsc();
+    }
+    @Test
+    void createRelationshipType_신규_관계_유형을_생성한다() {
+        CreateCiRelationshipTypeRequest request =
+                mock(CreateCiRelationshipTypeRequest.class);
+
+        when(request.getCode()).thenReturn("HOSTED_ON");
+        when(request.getName()).thenReturn("호스팅");
+        when(request.getDescription()).thenReturn("호스팅 관계");
+        when(request.getSortOrder()).thenReturn(2);
+
+        when(relationshipTypeRepository.existsByCode("HOSTED_ON"))
+                .thenReturn(false);
+
+        when(relationshipTypeRepository.save(any(CiRelationshipType.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        CiRelationshipTypeResponse typeResponse =
+                mock(CiRelationshipTypeResponse.class);
+
+        when(relationshipMapper.toTypeResponse(any(CiRelationshipType.class)))
+                .thenReturn(typeResponse);
+
+        CiRelationshipTypeResponse result =
+                relationshipService.createRelationshipType(request);
+
+        assertThat(result).isSameAs(typeResponse);
+
+        verify(relationshipTypeRepository).save(argThat(saved ->
+                "HOSTED_ON".equals(saved.getCode())
+                        && "호스팅".equals(saved.getName())
+                        && "호스팅 관계".equals(saved.getDescription())
+                        && Boolean.TRUE.equals(saved.getEnabled())
+                        && saved.getSortOrder() == 2
+        ));
+    }
+
+    @Test
+    void createRelationshipType_중복된_코드이면_예외가_발생한다() {
+        CreateCiRelationshipTypeRequest request =
+                mock(CreateCiRelationshipTypeRequest.class);
+
+        when(request.getCode()).thenReturn("DEPENDS_ON");
+        when(relationshipTypeRepository.existsByCode("DEPENDS_ON"))
+                .thenReturn(true);
+
+        assertThatThrownBy(() ->
+                relationshipService.createRelationshipType(request)
+        )
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(
+                        CiRelationshipErrorCode.RELATIONSHIP_TYPE_CODE_DUPLICATE
+                );
+
+        verify(relationshipTypeRepository, never())
+                .save(any(CiRelationshipType.class));
+    }
+
+    @Test
+    void updateRelationshipType_코드는_유지하고_유형_정보를_수정한다() {
+        UpdateCiRelationshipTypeRequest request =
+                mock(UpdateCiRelationshipTypeRequest.class);
+
+        when(request.getName()).thenReturn("호스팅 서버");
+        when(request.getDescription()).thenReturn("수정된 설명");
+        when(request.getSortOrder()).thenReturn(5);
+
+        when(relationshipTypeRepository.findById(1L))
+                .thenReturn(Optional.of(relationshipType));
+
+        CiRelationshipTypeResponse typeResponse =
+                mock(CiRelationshipTypeResponse.class);
+
+        when(relationshipMapper.toTypeResponse(relationshipType))
+                .thenReturn(typeResponse);
+
+        CiRelationshipTypeResponse result =
+                relationshipService.updateRelationshipType(1L, request);
+
+        assertThat(result).isSameAs(typeResponse);
+        assertThat(relationshipType.getCode()).isEqualTo("DEPENDS_ON");
+        assertThat(relationshipType.getName()).isEqualTo("호스팅 서버");
+        assertThat(relationshipType.getDescription()).isEqualTo("수정된 설명");
+        assertThat(relationshipType.getSortOrder()).isEqualTo(5);
+
+        verify(relationshipTypeRepository, never())
+                .save(any(CiRelationshipType.class));
+    }
+
+    @Test
+    void enableRelationshipType_비활성_유형을_활성화한다() {
+        CiRelationshipType disabledType = CiRelationshipType.builder()
+                .id(1L)
+                .code("DEPENDS_ON")
+                .name("의존")
+                .enabled(false)
+                .sortOrder(1)
+                .build();
+
+        when(relationshipTypeRepository.findById(1L))
+                .thenReturn(Optional.of(disabledType));
+
+        CiRelationshipTypeResponse typeResponse =
+                mock(CiRelationshipTypeResponse.class);
+
+        when(relationshipMapper.toTypeResponse(disabledType))
+                .thenReturn(typeResponse);
+
+        CiRelationshipTypeResponse result =
+                relationshipService.enableRelationshipType(1L);
+
+        assertThat(result).isSameAs(typeResponse);
+        assertThat(disabledType.getEnabled()).isTrue();
+    }
+
+    @Test
+    void disableRelationshipType_활성_유형을_비활성화한다() {
+        when(relationshipTypeRepository.findById(1L))
+                .thenReturn(Optional.of(relationshipType));
+
+        CiRelationshipTypeResponse typeResponse =
+                mock(CiRelationshipTypeResponse.class);
+
+        when(relationshipMapper.toTypeResponse(relationshipType))
+                .thenReturn(typeResponse);
+
+        CiRelationshipTypeResponse result =
+                relationshipService.disableRelationshipType(1L);
+
+        assertThat(result).isSameAs(typeResponse);
+        assertThat(relationshipType.getEnabled()).isFalse();
     }
 }

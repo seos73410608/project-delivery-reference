@@ -41,6 +41,12 @@ public enum CiRelationshipErrorCode implements ErrorCode {
             HttpStatus.BAD_REQUEST,
             "CMDB_CI_RELATIONSHIP_006",
             "유효하지 않은 Relationship 조회 방향입니다."
+    ),
+    
+    RELATIONSHIP_TYPE_CODE_DUPLICATE(
+            HttpStatus.CONFLICT,
+            "CMDB_CI_RELATIONSHIP_007",
+            "이미 사용 중인 Relationship Type 코드입니다."
     );
 
     private final HttpStatus httpStatus;
