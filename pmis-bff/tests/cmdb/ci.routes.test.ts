@@ -41,6 +41,7 @@ describe("CI routes", () => {
     ciTypeCode: "SERVER",
     ciTypeName: "서버",
     status: "ACTIVE",
+    version: 0,
     environment: "PRODUCTION",
     managerId: 1,
     managerName: "테스트 사용자",
@@ -66,6 +67,7 @@ describe("CI routes", () => {
     managerId: 1,
     location: "서울 데이터센터",
     description: "운영 웹 서버 수정",
+    version: 0,
   };
 
   beforeEach(async () => {
@@ -239,6 +241,7 @@ describe("CI routes", () => {
   it("CI 상태를 변경하고 Backend에 상태 요청을 전달한다", async () => {
     const statusRequest = {
       status: "MAINTENANCE",
+      version: 0,
     };
 
     mockSuccessResponse({

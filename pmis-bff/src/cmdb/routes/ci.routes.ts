@@ -1,3 +1,4 @@
+
 import type {
   FastifyInstance,
   FastifyReply,
@@ -11,6 +12,7 @@ import {
   changeCiStatusBodySchema,
   ciIdParamsSchema,
   createCiBodySchema,
+  searchCiQuerySchema,
   updateCiBodySchema,
 } from "../schemas/ci.schema.js";
 
@@ -19,12 +21,15 @@ import { ciService } from "../services/ci.service.js";
 import type {
   ChangeConfigurationItemStatusRequest,
   CreateConfigurationItemRequest,
+  SearchConfigurationItemsRequest,
   UpdateConfigurationItemRequest,
 } from "../types/ci.types.js";
 
 interface CiIdParams {
   id: string;
 }
+
+interface CiSearchQuery extends SearchConfigurationItemsRequest {}
 
 function getAccessToken(request: FastifyRequest): string | null {
   return request.backendAccessToken;
@@ -63,7 +68,7 @@ export default async function ciRoutes(
   app: FastifyInstance,
 ): Promise<void> {
   // CI 등록
-  // POST /api/configuration-items
+  // POST /configuration-items
   app.post<{ Body: CreateConfigurationItemRequest }>(
     "/configuration-items",
     {
@@ -97,12 +102,15 @@ export default async function ciRoutes(
     },
   );
 
-  // CI 전체 조회
-  // GET /api/configuration-items
-  app.get(
+  // CI 검색 및 페이지 조회
+  // GET /configuration-items
+  app.get<{ Querystring: CiSearchQuery }>(
     "/configuration-items",
     {
       preHandler: requireSession,
+      schema: {
+        querystring: searchCiQuerySchema,
+      },
     },
     async (request, reply) => {
       const accessToken = getAccessToken(request);
@@ -114,6 +122,7 @@ export default async function ciRoutes(
       try {
         const data = await ciService.getConfigurationItems(
           accessToken,
+          request.query,
           request.backendAuthContext ?? undefined,
         );
 
@@ -129,7 +138,7 @@ export default async function ciRoutes(
   );
 
   // CI 상세 조회
-  // GET /api/configuration-items/:id
+  // GET /configuration-items/:id
   app.get<{ Params: CiIdParams }>(
     "/configuration-items/:id",
     {
@@ -164,7 +173,7 @@ export default async function ciRoutes(
   );
 
   // CI 수정
-  // PUT /api/configuration-items/:id
+  // PUT /configuration-items/:id
   app.put<{
     Params: CiIdParams;
     Body: UpdateConfigurationItemRequest;
@@ -204,7 +213,7 @@ export default async function ciRoutes(
   );
 
   // CI 상태 변경
-  // PATCH /api/configuration-items/:id/status
+  // PATCH /configuration-items/:id/status
   app.patch<{
     Params: CiIdParams;
     Body: ChangeConfigurationItemStatusRequest;

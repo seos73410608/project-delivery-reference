@@ -1,3 +1,4 @@
+
 const ciStatusValues = [
   "PLANNED",
   "ACTIVE",
@@ -6,6 +7,16 @@ const ciStatusValues = [
   "RETIRED",
   "DISPOSED",
 ] as const;
+
+const ciSortFieldValues = [
+  "ciName",
+  "ciCode",
+  "status",
+  "environment",
+  "location",
+] as const;
+
+const sortDirectionValues = ["ASC", "DESC"] as const;
 
 const requiredTextSchema = (maxLength: number) => ({
   type: "string",
@@ -22,6 +33,48 @@ export const ciIdParamsSchema = {
     id: {
       type: "integer",
       minimum: 1,
+    },
+  },
+} as const;
+
+export const searchCiQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    keyword: {
+      type: "string",
+    },
+    ciTypeId: {
+      type: "integer",
+      minimum: 1,
+    },
+    status: {
+      type: "string",
+      enum: ciStatusValues,
+    },
+    environment: {
+      type: "string",
+    },
+    managerId: {
+      type: "integer",
+      minimum: 1,
+    },
+    location: {
+      type: "string",
+    },
+    page: {
+      type: "integer",
+    },
+    size: {
+      type: "integer",
+    },
+    sortBy: {
+      type: "string",
+      enum: ciSortFieldValues,
+    },
+    direction: {
+      type: "string",
+      enum: sortDirectionValues,
     },
   },
 } as const;
@@ -56,7 +109,7 @@ export const createCiBodySchema = {
 
 export const updateCiBodySchema = {
   type: "object",
-  required: ["ciName", "ciTypeId"],
+  required: ["ciName", "ciTypeId", "version"],
   additionalProperties: false,
   properties: {
     ciName: requiredTextSchema(200),
@@ -79,17 +132,25 @@ export const updateCiBodySchema = {
       type: "string",
       maxLength: 5000,
     },
+    version: {
+      type: "integer",
+      minimum: 0,
+    },
   },
 } as const;
 
 export const changeCiStatusBodySchema = {
   type: "object",
-  required: ["status"],
+  required: ["status", "version"],
   additionalProperties: false,
   properties: {
     status: {
       type: "string",
       enum: ciStatusValues,
+    },
+    version: {
+      type: "integer",
+      minimum: 0,
     },
   },
 } as const;

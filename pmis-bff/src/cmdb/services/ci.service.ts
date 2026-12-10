@@ -1,21 +1,38 @@
+
 import { backendApiClient } from "../../common/backend/backend-api.client.js";
 import type { BackendApiAuthContext } from "../../common/backend/backend-api.types.js";
 
 import type {
   ChangeConfigurationItemStatusRequest,
+  ConfigurationItemPageResponse,
   ConfigurationItemResponse,
   CreateConfigurationItemRequest,
+  SearchConfigurationItemsRequest,
   UpdateConfigurationItemRequest,
 } from "../types/ci.types.js";
 
 export class CiService {
   async getConfigurationItems(
     accessToken: string,
+    query: SearchConfigurationItemsRequest = {},
     authContext?: BackendApiAuthContext,
-  ): Promise<ConfigurationItemResponse[] | null> {
-    return backendApiClient.request<ConfigurationItemResponse[]>({
+  ): Promise<ConfigurationItemPageResponse | null> {
+    const params = new URLSearchParams();
+
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null) {
+        params.set(key, String(value));
+      }
+    }
+
+    const queryString = params.toString();
+    const path = queryString
+      ? `/api/configuration-items?${queryString}`
+      : "/api/configuration-items";
+
+    return backendApiClient.request<ConfigurationItemPageResponse>({
       method: "GET",
-      path: "/api/configuration-items",
+      path,
       accessToken,
       ...(authContext ? { authContext } : {}),
     });
