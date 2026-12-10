@@ -1,4 +1,5 @@
-﻿import type {
+﻿
+import type {
   FastifyInstance,
   FastifyReply,
   FastifyRequest,
@@ -11,18 +12,22 @@ import {
   ciRelationshipCiIdParamsSchema,
   ciRelationshipIdParamsSchema,
   createCiRelationshipBodySchema,
+  createCiRelationshipTypeBodySchema,
   deactivateCiRelationshipBodySchema,
   getCiRelationshipsQuerySchema,
   updateCiRelationshipBodySchema,
+  updateCiRelationshipTypeBodySchema,
 } from "../schemas/ci-relationship.schema.js";
 
 import { ciRelationshipService } from "../services/ci-relationship.service.js";
 
 import type {
   CreateCiRelationshipRequest,
+  CreateCiRelationshipTypeRequest,
   DeactivateCiRelationshipRequest,
   GetCiRelationshipsQuery,
   UpdateCiRelationshipRequest,
+  UpdateCiRelationshipTypeRequest,
 } from "../types/ci-relationship.types.js";
 
 interface CiRelationshipCiIdParams {
@@ -312,6 +317,153 @@ export default async function ciRelationshipRoutes(
       try {
         const data = await ciRelationshipService.getAllRelationshipTypes(
           accessToken,
+          request.backendAuthContext ?? undefined,
+        );
+
+        return reply.send({
+          success: true,
+          code: "SUCCESS",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
+  // CI 관계 유형 생성
+  // POST /api/ci-relationship-types
+  app.post<{
+    Body: CreateCiRelationshipTypeRequest;
+  }>(
+    "/ci-relationship-types",
+    {
+      preHandler: requireSession,
+      schema: {
+        body: createCiRelationshipTypeBodySchema,
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data = await ciRelationshipService.createRelationshipType(
+          accessToken,
+          request.body,
+          request.backendAuthContext ?? undefined,
+        );
+
+        return reply.status(201).send({
+          success: true,
+          code: "SUCCESS",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
+  // CI 관계 유형 수정
+  // PUT /api/ci-relationship-types/:id
+  app.put<{
+    Params: CiRelationshipIdParams;
+    Body: UpdateCiRelationshipTypeRequest;
+  }>(
+    "/ci-relationship-types/:id",
+    {
+      preHandler: requireSession,
+      schema: {
+        params: ciRelationshipIdParamsSchema,
+        body: updateCiRelationshipTypeBodySchema,
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data = await ciRelationshipService.updateRelationshipType(
+          accessToken,
+          request.params.id,
+          request.body,
+          request.backendAuthContext ?? undefined,
+        );
+
+        return reply.send({
+          success: true,
+          code: "SUCCESS",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
+  // CI 관계 유형 활성화
+  // PATCH /api/ci-relationship-types/:id/enable
+  app.patch<{ Params: CiRelationshipIdParams }>(
+    "/ci-relationship-types/:id/enable",
+    {
+      preHandler: requireSession,
+      schema: {
+        params: ciRelationshipIdParamsSchema,
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data = await ciRelationshipService.enableRelationshipType(
+          accessToken,
+          request.params.id,
+          request.backendAuthContext ?? undefined,
+        );
+
+        return reply.send({
+          success: true,
+          code: "SUCCESS",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
+  // CI 관계 유형 비활성화
+  // PATCH /api/ci-relationship-types/:id/disable
+  app.patch<{ Params: CiRelationshipIdParams }>(
+    "/ci-relationship-types/:id/disable",
+    {
+      preHandler: requireSession,
+      schema: {
+        params: ciRelationshipIdParamsSchema,
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data = await ciRelationshipService.disableRelationshipType(
+          accessToken,
+          request.params.id,
           request.backendAuthContext ?? undefined,
         );
 

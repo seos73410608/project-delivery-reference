@@ -1,4 +1,5 @@
-﻿import {
+﻿
+import {
   afterEach,
   beforeEach,
   describe,
@@ -66,6 +67,19 @@ describe("CI Relationship routes", () => {
     targetCiId: 20,
     relationshipTypeId: 1,
     description: "웹 서버와 DB 서버 연결",
+  };
+
+  const createRelationshipTypeRequest = {
+    code: "HOSTS",
+    name: "호스팅",
+    description: "호스트와 서비스 관계",
+    sortOrder: 2,
+  };
+
+  const updateRelationshipTypeRequest = {
+    name: "호스팅 관계",
+    description: "호스트와 서비스 간 관계",
+    sortOrder: 3,
   };
 
   beforeEach(async () => {
@@ -383,6 +397,176 @@ describe("CI Relationship routes", () => {
       "/api/ci-relationship-types/all",
     );
     expect(options.method).toBe("GET");
+  });
+
+  it("CI 관계 유형을 생성하고 Backend에 요청 본문을 전달한다", async () => {
+    const createdType = {
+      ...relationshipTypeResponse,
+      ...createRelationshipTypeRequest,
+      id: 3,
+    };
+
+    mockSuccessResponse(createdType);
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/ci-relationship-types",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: createRelationshipTypeRequest,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      success: true,
+      code: "SUCCESS",
+      data: createdType,
+    });
+
+    const [url, options] = fetchMock.mock.calls[0];
+
+    expect(new URL(url).pathname).toBe("/api/ci-relationship-types");
+    expect(options.method).toBe("POST");
+    expect(JSON.parse(options.body)).toEqual(
+      createRelationshipTypeRequest,
+    );
+    expect(options.headers.Authorization).toBe(
+      "Bearer test-access-token",
+    );
+  });
+
+  it("CI 관계 유형을 수정하고 Backend에 요청 본문을 전달한다", async () => {
+    const updatedType = {
+      ...relationshipTypeResponse,
+      ...updateRelationshipTypeRequest,
+    };
+
+    mockSuccessResponse(updatedType);
+
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/ci-relationship-types/1",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: updateRelationshipTypeRequest,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      success: true,
+      data: updatedType,
+    });
+
+    const [url, options] = fetchMock.mock.calls[0];
+
+    expect(new URL(url).pathname).toBe("/api/ci-relationship-types/1");
+    expect(options.method).toBe("PUT");
+    expect(JSON.parse(options.body)).toEqual(
+      updateRelationshipTypeRequest,
+    );
+  });
+
+  it("CI 관계 유형을 활성화한다", async () => {
+    mockSuccessResponse(relationshipTypeResponse);
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/api/ci-relationship-types/1/enable",
+      headers: {
+        cookie: cookieHeader,
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      success: true,
+      data: relationshipTypeResponse,
+    });
+
+    const [url, options] = fetchMock.mock.calls[0];
+
+    expect(new URL(url).pathname).toBe(
+      "/api/ci-relationship-types/1/enable",
+    );
+    expect(options.method).toBe("PATCH");
+  });
+
+  it("CI 관계 유형을 비활성화한다", async () => {
+    const disabledType = {
+      ...relationshipTypeResponse,
+      enabled: false,
+    };
+
+    mockSuccessResponse(disabledType);
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/api/ci-relationship-types/1/disable",
+      headers: {
+        cookie: cookieHeader,
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      success: true,
+      data: disabledType,
+    });
+
+    const [url, options] = fetchMock.mock.calls[0];
+
+    expect(new URL(url).pathname).toBe(
+      "/api/ci-relationship-types/1/disable",
+    );
+    expect(options.method).toBe("PATCH");
+  });
+
+  it("CI 관계 유형 생성 시 필수 항목이 누락되면 거부한다", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/ci-relationship-types",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: {
+        name: "호스팅",
+        sortOrder: 1,
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("CI 관계 유형 수정 시 필수 항목이 누락되면 거부한다", async () => {
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/ci-relationship-types/1",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: {
+        description: "설명만 전달",
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("잘못된 CI 관계 유형 ID는 Backend 호출 전에 거부한다", async () => {
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/api/ci-relationship-types/invalid/enable",
+      headers: {
+        cookie: cookieHeader,
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("세션 쿠키가 없으면 Backend를 호출하지 않고 401을 반환한다", async () => {

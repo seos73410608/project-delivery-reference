@@ -55,3 +55,16 @@ export interface GetCiRelationshipsQuery {
   status?: RelationshipStatus;
   relationshipTypeId?: number;
 }
+
+export interface CreateCiRelationshipTypeRequest {
+  code: string;
+  name: string;
+  description?: string | null;
+  sortOrder: number;
+}
+
+export interface UpdateCiRelationshipTypeRequest {
+  name: string;
+  description?: string | null;
+  sortOrder: number;
+}

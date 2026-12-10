@@ -110,3 +110,67 @@ export const deactivateCiRelationshipBodySchema = {
     },
   },
 } as const;
+
+export const createCiRelationshipTypeBodySchema = {
+  type: "object",
+  required: ["code", "name", "sortOrder"],
+  additionalProperties: false,
+  properties: {
+    code: {
+      type: "string",
+      minLength: 1,
+      maxLength: 50,
+      pattern: ".*\\S.*",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      pattern: ".*\\S.*",
+    },
+    description: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 500,
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    sortOrder: {
+      type: "integer",
+      minimum: 0,
+    },
+  },
+} as const;
+
+export const updateCiRelationshipTypeBodySchema = {
+  type: "object",
+  required: ["name", "sortOrder"],
+  additionalProperties: false,
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      pattern: ".*\\S.*",
+    },
+    description: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 500,
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    sortOrder: {
+      type: "integer",
+      minimum: 0,
+    },
+  },
+} as const;

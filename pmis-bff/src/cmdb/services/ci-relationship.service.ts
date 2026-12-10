@@ -1,13 +1,16 @@
-﻿import { backendApiClient } from "../../common/backend/backend-api.client.js";
+﻿
+import { backendApiClient } from "../../common/backend/backend-api.client.js";
 import type { BackendApiAuthContext } from "../../common/backend/backend-api.types.js";
 
 import type {
   CiRelationshipResponse,
   CiRelationshipTypeResponse,
   CreateCiRelationshipRequest,
+  CreateCiRelationshipTypeRequest,
   DeactivateCiRelationshipRequest,
   GetCiRelationshipsQuery,
   UpdateCiRelationshipRequest,
+  UpdateCiRelationshipTypeRequest,
 } from "../types/ci-relationship.types.js";
 
 export class CiRelationshipService {
@@ -43,10 +46,7 @@ export class CiRelationshipService {
     }
 
     if (query.relationshipTypeId !== undefined) {
-      params.set(
-        "relationshipTypeId",
-        String(query.relationshipTypeId),
-      );
+      params.set("relationshipTypeId", String(query.relationshipTypeId));
     }
 
     const queryString = params.toString();
@@ -123,6 +123,61 @@ export class CiRelationshipService {
     return backendApiClient.request<CiRelationshipTypeResponse[]>({
       method: "GET",
       path: "/api/ci-relationship-types/all",
+      accessToken,
+      ...(authContext ? { authContext } : {}),
+    });
+  }
+
+  async createRelationshipType(
+    accessToken: string,
+    request: CreateCiRelationshipTypeRequest,
+    authContext?: BackendApiAuthContext,
+  ): Promise<CiRelationshipTypeResponse | null> {
+    return backendApiClient.request<CiRelationshipTypeResponse>({
+      method: "POST",
+      path: "/api/ci-relationship-types",
+      accessToken,
+      ...(authContext ? { authContext } : {}),
+      body: request,
+    });
+  }
+
+  async updateRelationshipType(
+    accessToken: string,
+    relationshipTypeId: string,
+    request: UpdateCiRelationshipTypeRequest,
+    authContext?: BackendApiAuthContext,
+  ): Promise<CiRelationshipTypeResponse | null> {
+    return backendApiClient.request<CiRelationshipTypeResponse>({
+      method: "PUT",
+      path: `/api/ci-relationship-types/${relationshipTypeId}`,
+      accessToken,
+      ...(authContext ? { authContext } : {}),
+      body: request,
+    });
+  }
+
+  async enableRelationshipType(
+    accessToken: string,
+    relationshipTypeId: string,
+    authContext?: BackendApiAuthContext,
+  ): Promise<CiRelationshipTypeResponse | null> {
+    return backendApiClient.request<CiRelationshipTypeResponse>({
+      method: "PATCH",
+      path: `/api/ci-relationship-types/${relationshipTypeId}/enable`,
+      accessToken,
+      ...(authContext ? { authContext } : {}),
+    });
+  }
+
+  async disableRelationshipType(
+    accessToken: string,
+    relationshipTypeId: string,
+    authContext?: BackendApiAuthContext,
+  ): Promise<CiRelationshipTypeResponse | null> {
+    return backendApiClient.request<CiRelationshipTypeResponse>({
+      method: "PATCH",
+      path: `/api/ci-relationship-types/${relationshipTypeId}/disable`,
       accessToken,
       ...(authContext ? { authContext } : {}),
     });
