@@ -41,7 +41,7 @@ export interface UpdateCiTypeRequest {
 export interface CiAttributeDefinitionResponse {
   id: number;
   parentId: number | null;
-  ciTypeId: number;
+  ciTypeId: number | null;
   attributeKey: string;
   displayName: string;
   nodeType: AttributeNodeType;
