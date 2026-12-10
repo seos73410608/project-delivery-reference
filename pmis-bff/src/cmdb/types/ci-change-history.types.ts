@@ -1,14 +1,21 @@
-﻿export type CiChangeEventType =
+﻿
+export type CiChangeEventType =
   | "CREATED"
   | "UPDATED"
   | "STATUS_CHANGED";
 
 export type CiChangeSortDirection = "ASC" | "DESC";
 
+export type CiChangeSortField =
+  | "id"
+  | "changedAt"
+  | "eventType"
+  | "changedByName";
+
 export interface CiChangeHistoryQuery {
   page?: number;
   size?: number;
-  sortBy?: string;
+  sortBy?: CiChangeSortField;
   direction?: CiChangeSortDirection;
 }
 

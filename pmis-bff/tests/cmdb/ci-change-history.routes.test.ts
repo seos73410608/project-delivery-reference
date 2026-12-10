@@ -196,6 +196,19 @@ describe("CI change history routes", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("허용되지 않은 정렬 필드는 Backend 호출 전에 거부한다", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/configuration-items/10/change-histories?sortBy=createdAt",
+      headers: {
+        cookie: cookieHeader,
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("Backend 오류의 상태 코드와 오류 코드를 유지한다", async () => {
     fetchMock.mockResolvedValue(
       new Response(

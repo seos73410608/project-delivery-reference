@@ -1,4 +1,5 @@
-﻿export const ciIdParamsSchema = {
+﻿
+export const ciIdParamsSchema = {
   type: "object",
   required: ["id"],
   additionalProperties: false,
@@ -9,6 +10,13 @@
     },
   },
 } as const;
+
+const ciChangeSortFieldValues = [
+  "id",
+  "changedAt",
+  "eventType",
+  "changedByName",
+] as const;
 
 export const ciChangeHistoryQuerySchema = {
   type: "object",
@@ -27,6 +35,7 @@ export const ciChangeHistoryQuerySchema = {
     },
     sortBy: {
       type: "string",
+      enum: ciChangeSortFieldValues,
     },
     direction: {
       type: "string",
