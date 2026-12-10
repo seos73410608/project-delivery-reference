@@ -44,6 +44,8 @@ describe("OperationalScopeCI routes", () => {
     ciTypeName: "서버",
     status: "ACTIVE",
     environment: "PROD",
+    effectiveFrom: "2026-11-24T09:00:00",
+    effectiveTo: null,
     createdAt: "2026-11-24T09:00:00",
     updatedAt: "2026-11-24T09:00:00",
   };

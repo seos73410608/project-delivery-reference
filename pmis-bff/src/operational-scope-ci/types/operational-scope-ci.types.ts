@@ -24,6 +24,8 @@ export interface OperationalScopeCiResponse {
   ciTypeName: string;
   status: CiStatus;
   environment: CiEnvironment;
+  effectiveFrom: string;
+  effectiveTo: string | null;
   createdAt: string;
   updatedAt: string;
 }
