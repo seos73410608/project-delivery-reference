@@ -46,6 +46,8 @@ describe("CI Relationship routes", () => {
     relationshipTypeName: "연결",
     description: "웹 서버와 DB 서버 연결",
     status: "ACTIVE",
+    effectiveFrom: "2026-12-01T09:00:00",
+    effectiveTo: null,
     deactivatedAt: null,
     deactivatedBy: null,
     deactivationReason: null,
@@ -285,7 +287,8 @@ describe("CI Relationship routes", () => {
     mockSuccessResponse({
       ...relationshipResponse,
       status: "INACTIVE",
-      deactivatedAt: "2026-12-07T09:00:00+09:00",
+      effectiveTo: "2026-12-07T09:00:00",
+      deactivatedAt: "2026-12-07T09:00:00",
       deactivatedBy: 1,
       deactivationReason: deactivateRequest.reason,
     });

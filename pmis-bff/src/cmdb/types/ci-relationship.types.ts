@@ -20,6 +20,8 @@ export interface CiRelationshipResponse {
   relationshipTypeName: string;
   description: string | null;
   status: RelationshipStatus;
+  effectiveFrom: string;
+  effectiveTo: string | null;
   deactivatedAt: string | null;
   deactivatedBy: number | null;
   deactivationReason: string | null;
