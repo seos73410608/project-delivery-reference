@@ -1,7 +1,8 @@
+
 package com.seos.cmdb.database.service;
 
 import com.seos.cmdb.ci.entity.CiEnvironment;
-import com.seos.cmdb.database.entity.DatabaseInstance;
+import com.seos.cmdb.database.dto.response.DatabaseInstanceResponse;
 import com.seos.cmdb.database.entity.DatabaseStatus;
 import com.seos.cmdb.database.repository.DatabaseInstanceRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,47 +22,67 @@ public class DatabaseInstanceQueryService {
     /**
      * 데이터베이스 인스턴스 전체 조회
      */
-    public List<DatabaseInstance> findAll() {
-        return databaseInstanceRepository.findAll();
+    public List<DatabaseInstanceResponse> findAll() {
+        return databaseInstanceRepository.findAll()
+                .stream()
+                .map(DatabaseInstanceResponse::from)
+                .toList();
     }
 
     /**
      * ID 기준 데이터베이스 인스턴스 조회
      */
-    public Optional<DatabaseInstance> findById(Long id) {
-        return databaseInstanceRepository.findById(id);
+    public Optional<DatabaseInstanceResponse> findById(Long id) {
+        return databaseInstanceRepository.findById(id)
+                .map(DatabaseInstanceResponse::from);
     }
 
     /**
      * 연결된 CI 기준 데이터베이스 인스턴스 조회
      */
-    public Optional<DatabaseInstance> findByConfigurationItemId(Long ciId) {
-        return databaseInstanceRepository.findByConfigurationItemId(ciId);
+    public Optional<DatabaseInstanceResponse> findByConfigurationItemId(Long ciId) {
+        return databaseInstanceRepository.findByConfigurationItemId(ciId)
+                .map(DatabaseInstanceResponse::from);
     }
 
     /**
      * 운영 환경별 데이터베이스 인스턴스 조회
      */
-    public List<DatabaseInstance> findByEnvironment(CiEnvironment environment) {
+    public List<DatabaseInstanceResponse> findByEnvironment(
+            CiEnvironment environment
+    ) {
         return databaseInstanceRepository
-                .findAllByEnvironmentOrderByInstanceNameAsc(environment);
+                .findAllByEnvironmentOrderByInstanceNameAsc(environment)
+                .stream()
+                .map(DatabaseInstanceResponse::from)
+                .toList();
     }
 
     /**
      * 운영 상태별 데이터베이스 인스턴스 조회
      */
-    public List<DatabaseInstance> findByStatus(DatabaseStatus status) {
+    public List<DatabaseInstanceResponse> findByStatus(
+            DatabaseStatus status
+    ) {
         return databaseInstanceRepository
-                .findAllByStatusOrderByInstanceNameAsc(status);
+                .findAllByStatusOrderByInstanceNameAsc(status)
+                .stream()
+                .map(DatabaseInstanceResponse::from)
+                .toList();
     }
 
     /**
      * 인스턴스명 검색
      */
-    public List<DatabaseInstance> searchByInstanceName(String instanceName) {
+    public List<DatabaseInstanceResponse> searchByInstanceName(
+            String instanceName
+    ) {
         return databaseInstanceRepository
                 .findAllByInstanceNameContainingIgnoreCaseOrderByInstanceNameAsc(
                         instanceName
-                );
+                )
+                .stream()
+                .map(DatabaseInstanceResponse::from)
+                .toList();
     }
 }
