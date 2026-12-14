@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.database.controller;
 
 import com.seos.pmis.auth.service.UserSessionService;
@@ -5,7 +6,9 @@ import com.seos.cmdb.ci.entity.CiEnvironment;
 import com.seos.cmdb.database.dto.response.DatabaseInstanceResponse;
 import com.seos.cmdb.database.entity.DatabaseImportance;
 import com.seos.cmdb.database.entity.DatabaseStatus;
+import com.seos.cmdb.database.exception.DatabaseErrorCode;
 import com.seos.cmdb.database.service.DatabaseInstanceUpdateService;
+import com.seos.common.exception.BusinessException;
 import com.seos.pmis.auth.security.filter.JwtAuthenticationFilter;
 import com.seos.pmis.auth.security.handler.JwtAccessDeniedHandler;
 import com.seos.pmis.auth.security.handler.JwtAuthenticationEntryPoint;
@@ -65,21 +68,9 @@ class DatabaseInstanceUpdateControllerTest {
                 any()
         )).willReturn(createResponse());
 
-        String request = """
-                {
-                    "instanceName": "PMIS-DB-02",
-                    "dbmsProduct": "PostgreSQL",
-                    "dbmsVersion": "19",
-                    "environment": "PROD",
-                    "importance": "CRITICAL",
-                    "status": "ACTIVE",
-                    "description": "Production database"
-                }
-                """;
-
         mockMvc.perform(put("/api/database-instances/1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(request))
+                        .content(createRequest()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.id").value(1))
@@ -98,11 +89,9 @@ class DatabaseInstanceUpdateControllerTest {
     void update_USER는_데이터베이스_인스턴스를_수정할_수_없다()
             throws Exception {
 
-        String request = createRequest();
-
         mockMvc.perform(put("/api/database-instances/1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(request))
+                        .content(createRequest()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false));
 
@@ -169,6 +158,68 @@ class DatabaseInstanceUpdateControllerTest {
                 .andExpect(jsonPath("$.success").value(false));
 
         then(databaseInstanceUpdateService).should(never())
+                .update(eq(1L), any());
+    }
+
+    @Test
+    @WithMockUser(roles = "PM")
+    void update_미폐기_하위데이터베이스가_있으면_409를_반환한다()
+            throws Exception {
+
+        given(databaseInstanceUpdateService.update(eq(1L), any()))
+                .willThrow(new BusinessException(
+                        DatabaseErrorCode.DATABASE_INSTANCE_HAS_NON_RETIRED_DATABASES
+                ));
+
+        String request = """
+                {
+                    "instanceName": "PMIS-DB-02",
+                    "dbmsProduct": "PostgreSQL",
+                    "environment": "PROD",
+                    "importance": "CRITICAL",
+                    "status": "RETIRED"
+                }
+                """;
+
+        mockMvc.perform(put("/api/database-instances/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("CMDB_DATABASE_008"));
+
+        then(databaseInstanceUpdateService).should()
+                .update(eq(1L), any());
+    }
+
+    @Test
+    @WithMockUser(roles = "PM")
+    void update_허용되지_않은_상태변경이면_400을_반환한다()
+            throws Exception {
+
+        given(databaseInstanceUpdateService.update(eq(1L), any()))
+                .willThrow(new BusinessException(
+                        DatabaseErrorCode.INVALID_DATABASE_STATUS_TRANSITION
+                ));
+
+        String request = """
+                {
+                    "instanceName": "PMIS-DB-02",
+                    "dbmsProduct": "PostgreSQL",
+                    "environment": "PROD",
+                    "importance": "CRITICAL",
+                    "status": "ACTIVE"
+                }
+                """;
+
+        mockMvc.perform(put("/api/database-instances/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("CMDB_DATABASE_007"));
+
+        then(databaseInstanceUpdateService).should()
                 .update(eq(1L), any());
     }
 

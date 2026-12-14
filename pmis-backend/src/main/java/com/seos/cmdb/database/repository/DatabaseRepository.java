@@ -84,4 +84,12 @@ public interface DatabaseRepository extends JpaRepository<Database, Long> {
             @Param("status") DatabaseStatus status,
             @Param("keyword") String keyword
     );
+
+    /**
+     * 인스턴스에 RETIRED가 아닌 데이터베이스가 존재하는지 확인
+     */
+    boolean existsByDatabaseInstanceIdAndStatusNot(
+            Long databaseInstanceId,
+            DatabaseStatus status
+    );
 }

@@ -40,7 +40,13 @@ public enum DatabaseErrorCode implements ErrorCode {
     INVALID_DATABASE_STATUS_TRANSITION(
             HttpStatus.BAD_REQUEST,
             "CMDB_DATABASE_007",
-            "허용되지 않은 데이터베이스 상태 변경입니다.");
+            "허용되지 않은 데이터베이스 상태 변경입니다."),
+
+    DATABASE_INSTANCE_HAS_NON_RETIRED_DATABASES(
+            HttpStatus.CONFLICT,
+            "CMDB_DATABASE_008",
+            "폐기되지 않은 하위 데이터베이스가 존재하여 인스턴스를 폐기할 수 없습니다.");
+
 
     private final HttpStatus httpStatus;
     private final String code;
