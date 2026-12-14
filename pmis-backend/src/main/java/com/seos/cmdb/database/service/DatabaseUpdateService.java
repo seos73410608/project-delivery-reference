@@ -46,13 +46,20 @@ public class DatabaseUpdateService {
             }
         }
 
-        database.updateDetails(
-                request.getDatabaseName(),
-                request.getPurpose(),
-                request.getImportance(),
-                request.getStatus(),
-                request.getDescription()
-        );
+        // 상태 전환 규칙 검증 및 정보 수정
+        try {
+            database.updateDetails(
+                    request.getDatabaseName(),
+                    request.getPurpose(),
+                    request.getImportance(),
+                    request.getStatus(),
+                    request.getDescription()
+            );
+        } catch (IllegalStateException exception) {
+            throw new BusinessException(
+                    DatabaseErrorCode.INVALID_DATABASE_STATUS_TRANSITION
+            );
+        }
 
         return DatabaseResponse.from(database);
     }

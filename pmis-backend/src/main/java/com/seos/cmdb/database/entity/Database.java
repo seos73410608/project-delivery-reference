@@ -83,10 +83,43 @@ public class Database extends BaseEntity {
             DatabaseStatus status,
             String description
     ) {
+        changeStatus(status);
+
         this.databaseName = databaseName;
         this.purpose = purpose;
         this.importance = importance;
-        this.status = status;
         this.description = description;
+    }
+
+    /**
+     * 데이터베이스 상태 변경
+     */
+    public void changeStatus(DatabaseStatus newStatus) {
+        if (newStatus == null) {
+            throw new IllegalArgumentException("변경할 데이터베이스 상태는 필수입니다.");
+        }
+
+        if (this.status == newStatus) {
+            return;
+        }
+
+        if (this.status == DatabaseStatus.RETIRED) {
+            throw new IllegalStateException("폐기된 데이터베이스는 상태를 변경할 수 없습니다.");
+        }
+
+        boolean allowed = switch (this.status) {
+            case PLANNED -> true;
+            case ACTIVE -> newStatus == DatabaseStatus.INACTIVE
+                    || newStatus == DatabaseStatus.RETIRED;
+            case INACTIVE -> newStatus == DatabaseStatus.ACTIVE
+                    || newStatus == DatabaseStatus.RETIRED;
+            case RETIRED -> false;
+        };
+
+        if (!allowed) {
+            throw new IllegalStateException("허용되지 않은 데이터베이스 상태 변경입니다.");
+        }
+
+        this.status = newStatus;
     }
 }

@@ -41,12 +41,16 @@ class DatabaseUpdateServiceTest {
     }
 
     private Database createDatabase() {
+        return createDatabase(DatabaseStatus.ACTIVE);
+    }
+
+    private Database createDatabase(DatabaseStatus status) {
         return Database.builder()
                 .databaseInstance(createDatabaseInstance())
                 .databaseName("pmis")
                 .purpose("기존 업무 데이터베이스")
                 .importance(DatabaseImportance.HIGH)
-                .status(DatabaseStatus.ACTIVE)
+                .status(status)
                 .description("기존 설명")
                 .build();
     }
@@ -226,7 +230,6 @@ class DatabaseUpdateServiceTest {
         when(databaseRepository.findById(10L))
                 .thenReturn(Optional.of(database));
 
-        // 현재 인스턴스 내 중복이 없으므로 수정 허용
         when(databaseRepository.existsByDatabaseInstanceIdAndDatabaseName(
                 1L,
                 "shared-db"
@@ -244,5 +247,40 @@ class DatabaseUpdateServiceTest {
                 1L,
                 "shared-db"
         );
+    }
+
+    @Test
+    @DisplayName("RETIRED 데이터베이스를 ACTIVE로 재활성화할 수 없다")
+    void update_retiredToActive_throwsBusinessException() {
+        // given
+        Database database = createDatabase(DatabaseStatus.RETIRED);
+
+        UpdateDatabaseRequest request = createRequest(
+                "pmis",
+                "수정된 업무 데이터베이스",
+                DatabaseImportance.CRITICAL,
+                DatabaseStatus.ACTIVE,
+                "수정된 설명"
+        );
+
+        when(databaseRepository.findById(10L))
+                .thenReturn(Optional.of(database));
+
+        // when
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> databaseUpdateService.update(10L, request)
+        );
+
+        // then
+        assertNotNull(exception);
+        assertEquals(DatabaseStatus.RETIRED, database.getStatus());
+        assertEquals("pmis", database.getDatabaseName());
+        assertEquals("기존 업무 데이터베이스", database.getPurpose());
+        assertEquals(DatabaseImportance.HIGH, database.getImportance());
+
+        verify(databaseRepository).findById(10L);
+        verify(databaseRepository, never())
+                .existsByDatabaseInstanceIdAndDatabaseName(any(), any());
     }
 }

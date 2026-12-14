@@ -1,4 +1,3 @@
-
 package com.seos.common.exception;
 
 import com.seos.cmdb.ci.exception.ConfigurationItemErrorCode;
@@ -10,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -76,6 +76,24 @@ public class GlobalExceptionHandler {
 
         log.warn(
                 "[BindException] message={}",
+                exception.getMessage()
+        );
+
+        return ResponseEntity
+                .status(CommonErrorCode.INVALID_PARAMETER.getHttpStatus())
+                .body(ApiResponse.fail(CommonErrorCode.INVALID_PARAMETER));
+    }
+
+    /**
+     * Invalid Request Body / JSON Parsing Exception (400)
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException exception
+    ) {
+
+        log.warn(
+                "[HttpMessageNotReadableException] message={}",
                 exception.getMessage()
         );
 

@@ -35,7 +35,12 @@ public enum DatabaseErrorCode implements ErrorCode {
     DATABASE_NAME_DUPLICATED(
             HttpStatus.CONFLICT,
             "CMDB_DATABASE_006",
-            "동일한 데이터베이스 인스턴스에 같은 이름의 데이터베이스가 이미 존재합니다.");
+            "동일한 데이터베이스 인스턴스에 같은 이름의 데이터베이스가 이미 존재합니다."),
+
+    INVALID_DATABASE_STATUS_TRANSITION(
+            HttpStatus.BAD_REQUEST,
+            "CMDB_DATABASE_007",
+            "허용되지 않은 데이터베이스 상태 변경입니다.");
 
     private final HttpStatus httpStatus;
     private final String code;
