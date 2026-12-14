@@ -1,9 +1,11 @@
+
 package com.seos.cmdb.database.service;
 
 import com.seos.cmdb.database.dto.response.DatabaseResponse;
 import com.seos.cmdb.database.entity.DatabaseImportance;
 import com.seos.cmdb.database.entity.DatabaseStatus;
 import com.seos.cmdb.database.exception.DatabaseErrorCode;
+import com.seos.cmdb.database.repository.DatabaseInstanceRepository;
 import com.seos.cmdb.database.repository.DatabaseRepository;
 import com.seos.common.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,7 @@ import java.util.List;
 public class DatabaseQueryService {
 
     private final DatabaseRepository databaseRepository;
+    private final DatabaseInstanceRepository databaseInstanceRepository;
 
     /**
      * 전체 및 조건별 데이터베이스 조회
@@ -58,6 +61,12 @@ public class DatabaseQueryService {
     public List<DatabaseResponse> findByDatabaseInstanceId(
             Long databaseInstanceId
     ) {
+        if (!databaseInstanceRepository.existsById(databaseInstanceId)) {
+            throw new BusinessException(
+                    DatabaseErrorCode.DATABASE_INSTANCE_NOT_FOUND
+            );
+        }
+
         return databaseRepository
                 .findAllByDatabaseInstanceIdOrderByDatabaseNameAsc(databaseInstanceId)
                 .stream()

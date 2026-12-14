@@ -1,3 +1,4 @@
+
 package com.seos.cmdb.database.service;
 
 import com.seos.cmdb.database.dto.response.DatabaseResponse;
@@ -5,6 +6,7 @@ import com.seos.cmdb.database.entity.Database;
 import com.seos.cmdb.database.entity.DatabaseImportance;
 import com.seos.cmdb.database.entity.DatabaseInstance;
 import com.seos.cmdb.database.entity.DatabaseStatus;
+import com.seos.cmdb.database.repository.DatabaseInstanceRepository;
 import com.seos.cmdb.database.repository.DatabaseRepository;
 import com.seos.common.exception.BusinessException;
 import org.junit.jupiter.api.DisplayName;
@@ -25,6 +27,9 @@ class DatabaseQueryServiceTest {
 
     @Mock
     private DatabaseRepository databaseRepository;
+
+    @Mock
+    private DatabaseInstanceRepository databaseInstanceRepository;
 
     @InjectMocks
     private DatabaseQueryService databaseQueryService;
@@ -51,7 +56,6 @@ class DatabaseQueryServiceTest {
     @Test
     @DisplayName("전체 및 복합 조건으로 데이터베이스를 조회한다")
     void search_success() {
-        // given
         Database database = createDatabase();
 
         when(databaseRepository.search(
@@ -60,14 +64,12 @@ class DatabaseQueryServiceTest {
                 DatabaseStatus.ACTIVE,
                 "pmis")).thenReturn(List.of(database));
 
-        // when
         List<DatabaseResponse> result = databaseQueryService.search(
                 1L,
                 DatabaseImportance.CRITICAL,
                 DatabaseStatus.ACTIVE,
                 " pmis ");
 
-        // then
         assertEquals(1, result.size());
         assertEquals(10L, result.get(0).getId());
         assertEquals(1L, result.get(0).getDatabaseInstanceId());
@@ -88,18 +90,15 @@ class DatabaseQueryServiceTest {
     @Test
     @DisplayName("검색 결과가 없으면 빈 목록을 반환한다")
     void search_emptyResult() {
-        // given
         when(databaseRepository.search(null, null, null, null))
                 .thenReturn(List.of());
 
-        // when
         List<DatabaseResponse> result = databaseQueryService.search(
                 null,
                 null,
                 null,
                 " ");
 
-        // then
         assertNotNull(result);
         assertTrue(result.isEmpty());
 
@@ -109,16 +108,13 @@ class DatabaseQueryServiceTest {
     @Test
     @DisplayName("ID 기준으로 데이터베이스를 조회한다")
     void findById_success() {
-        // given
         Database database = createDatabase();
 
         when(databaseRepository.findById(10L))
                 .thenReturn(Optional.of(database));
 
-        // when
         DatabaseResponse result = databaseQueryService.findById(10L);
 
-        // then
         assertNotNull(result);
         assertEquals(10L, result.getId());
         assertEquals(1L, result.getDatabaseInstanceId());
@@ -131,16 +127,13 @@ class DatabaseQueryServiceTest {
     @Test
     @DisplayName("존재하지 않는 데이터베이스 조회 시 예외가 발생한다")
     void findById_notFound() {
-        // given
         when(databaseRepository.findById(999L))
                 .thenReturn(Optional.empty());
 
-        // when
         BusinessException exception = assertThrows(
                 BusinessException.class,
                 () -> databaseQueryService.findById(999L));
 
-        // then
         assertNotNull(exception);
         verify(databaseRepository).findById(999L);
     }
@@ -148,22 +141,22 @@ class DatabaseQueryServiceTest {
     @Test
     @DisplayName("인스턴스 ID 기준으로 데이터베이스 목록을 조회한다")
     void findByDatabaseInstanceId_success() {
-        // given
         Database database = createDatabase();
 
+        when(databaseInstanceRepository.existsById(1L)).thenReturn(true);
         when(databaseRepository
                 .findAllByDatabaseInstanceIdOrderByDatabaseNameAsc(1L))
                 .thenReturn(List.of(database));
 
-        // when
-        List<DatabaseResponse> result = databaseQueryService.findByDatabaseInstanceId(1L);
+        List<DatabaseResponse> result =
+                databaseQueryService.findByDatabaseInstanceId(1L);
 
-        // then
         assertEquals(1, result.size());
         assertEquals(10L, result.get(0).getId());
         assertEquals(1L, result.get(0).getDatabaseInstanceId());
         assertEquals("pmis", result.get(0).getDatabaseName());
 
+        verify(databaseInstanceRepository).existsById(1L);
         verify(databaseRepository)
                 .findAllByDatabaseInstanceIdOrderByDatabaseNameAsc(1L);
     }
@@ -171,19 +164,36 @@ class DatabaseQueryServiceTest {
     @Test
     @DisplayName("인스턴스에 등록된 데이터베이스가 없으면 빈 목록을 반환한다")
     void findByDatabaseInstanceId_emptyResult() {
-        // given
+        when(databaseInstanceRepository.existsById(1L)).thenReturn(true);
         when(databaseRepository
                 .findAllByDatabaseInstanceIdOrderByDatabaseNameAsc(1L))
                 .thenReturn(List.of());
 
-        // when
-        List<DatabaseResponse> result = databaseQueryService.findByDatabaseInstanceId(1L);
+        List<DatabaseResponse> result =
+                databaseQueryService.findByDatabaseInstanceId(1L);
 
-        // then
         assertNotNull(result);
         assertTrue(result.isEmpty());
 
+        verify(databaseInstanceRepository).existsById(1L);
         verify(databaseRepository)
                 .findAllByDatabaseInstanceIdOrderByDatabaseNameAsc(1L);
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 인스턴스 조회 시 예외가 발생한다")
+    void findByDatabaseInstanceId_notFound() {
+        when(databaseInstanceRepository.existsById(999L))
+                .thenReturn(false);
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> databaseQueryService.findByDatabaseInstanceId(999L));
+
+        assertNotNull(exception);
+
+        verify(databaseInstanceRepository).existsById(999L);
+        verify(databaseRepository, never())
+                .findAllByDatabaseInstanceIdOrderByDatabaseNameAsc(anyLong());
     }
 }

@@ -11,6 +11,8 @@ import com.seos.pmis.auth.security.jwt.JwtProvider;
 import com.seos.pmis.auth.service.CustomUserDetailsService;
 import com.seos.pmis.auth.service.UserSessionService;
 import com.seos.pmis.config.security.SecurityConfig;
+import com.seos.cmdb.database.exception.DatabaseErrorCode;
+import com.seos.common.exception.BusinessException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -224,5 +226,24 @@ class DatabaseQueryControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(databaseQueryService);
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 인스턴스의 데이터베이스 조회 시 404 오류를 반환한다")
+    void findByDatabaseInstanceId_notFound() throws Exception {
+        // given
+        when(databaseQueryService.findByDatabaseInstanceId(999L))
+                .thenThrow(new BusinessException(
+                        DatabaseErrorCode.DATABASE_INSTANCE_NOT_FOUND
+                ));
+    
+        // when & then
+        mockMvc.perform(get("/api/database-instances/999/databases")
+                        .with(user("user").roles("USER"))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CMDB_DATABASE_002"));
+    
+        verify(databaseQueryService).findByDatabaseInstanceId(999L);
     }
 }
