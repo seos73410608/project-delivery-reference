@@ -1,15 +1,16 @@
 package com.seos.cmdb.database.service;
 
-import com.seos.cmdb.database.entity.Database;
+import com.seos.cmdb.database.dto.response.DatabaseResponse;
 import com.seos.cmdb.database.entity.DatabaseImportance;
 import com.seos.cmdb.database.entity.DatabaseStatus;
+import com.seos.cmdb.database.exception.DatabaseErrorCode;
 import com.seos.cmdb.database.repository.DatabaseRepository;
+import com.seos.common.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -19,63 +20,56 @@ public class DatabaseQueryService {
     private final DatabaseRepository databaseRepository;
 
     /**
-     * 전체 데이터베이스 조회
+     * 전체 및 조건별 데이터베이스 조회
      */
-    public List<Database> findAll() {
-        return databaseRepository.findAll();
+    public List<DatabaseResponse> search(
+            Long databaseInstanceId,
+            DatabaseImportance importance,
+            DatabaseStatus status,
+            String keyword
+    ) {
+        String normalizedKeyword = normalizeKeyword(keyword);
+
+        return databaseRepository.search(
+                        databaseInstanceId,
+                        importance,
+                        status,
+                        normalizedKeyword
+                )
+                .stream()
+                .map(DatabaseResponse::from)
+                .toList();
     }
 
     /**
-     * ID 기준 데이터베이스 조회
+     * ID 기준 데이터베이스 단건 조회
      */
-    public Optional<Database> findById(Long id) {
-        return databaseRepository.findById(id);
+    public DatabaseResponse findById(Long id) {
+        return databaseRepository.findById(id)
+                .map(DatabaseResponse::from)
+                .orElseThrow(() ->
+                        new BusinessException(DatabaseErrorCode.DATABASE_NOT_FOUND)
+                );
     }
 
     /**
      * 데이터베이스 인스턴스별 데이터베이스 조회
      */
-    public List<Database> findByDatabaseInstanceId(Long databaseInstanceId) {
-        return databaseRepository
-                .findAllByDatabaseInstanceIdOrderByDatabaseNameAsc(databaseInstanceId);
-    }
-
-    /**
-     * 데이터베이스 인스턴스 내 특정 데이터베이스 조회
-     */
-    public Optional<Database> findByIdAndDatabaseInstanceId(
-            Long id,
+    public List<DatabaseResponse> findByDatabaseInstanceId(
             Long databaseInstanceId
     ) {
-        return databaseRepository.findByIdAndDatabaseInstanceId(
-                id,
-                databaseInstanceId
-        );
+        return databaseRepository
+                .findAllByDatabaseInstanceIdOrderByDatabaseNameAsc(databaseInstanceId)
+                .stream()
+                .map(DatabaseResponse::from)
+                .toList();
     }
 
-    /**
-     * 중요도별 데이터베이스 조회
-     */
-    public List<Database> findByImportance(DatabaseImportance importance) {
-        return databaseRepository
-                .findAllByImportanceOrderByDatabaseNameAsc(importance);
-    }
+    private String normalizeKeyword(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return null;
+        }
 
-    /**
-     * 운영 상태별 데이터베이스 조회
-     */
-    public List<Database> findByStatus(DatabaseStatus status) {
-        return databaseRepository
-                .findAllByStatusOrderByDatabaseNameAsc(status);
-    }
-
-    /**
-     * 데이터베이스명 검색
-     */
-    public List<Database> searchByDatabaseName(String databaseName) {
-        return databaseRepository
-                .findAllByDatabaseNameContainingIgnoreCaseOrderByDatabaseNameAsc(
-                        databaseName
-                );
+        return keyword.trim();
     }
 }
