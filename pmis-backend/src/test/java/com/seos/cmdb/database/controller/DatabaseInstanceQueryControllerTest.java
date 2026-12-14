@@ -1,8 +1,10 @@
+
 package com.seos.cmdb.database.controller;
 
 import com.seos.pmis.auth.service.UserSessionService;
 import com.seos.cmdb.ci.entity.CiEnvironment;
 import com.seos.cmdb.ci.entity.CiStatus;
+import com.seos.cmdb.database.dto.request.SearchDatabaseInstanceRequest;
 import com.seos.cmdb.database.dto.response.DatabaseInstanceResponse;
 import com.seos.cmdb.database.entity.DatabaseImportance;
 import com.seos.cmdb.database.entity.DatabaseStatus;
@@ -17,6 +19,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -26,6 +31,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
@@ -58,80 +65,70 @@ class DatabaseInstanceQueryControllerTest {
 
     @Test
     @WithMockUser(roles = "USER")
-    void findAll_USER는_데이터베이스_인스턴스_목록을_조회할_수_있다()
+    void search_USER는_데이터베이스_인스턴스_페이지_목록을_조회할_수_있다()
             throws Exception {
 
-        given(databaseInstanceQueryService.findAll())
-                .willReturn(List.of(createResponse()));
+        given(databaseInstanceQueryService.search(
+                any(SearchDatabaseInstanceRequest.class)
+        )).willReturn(createPage());
 
         mockMvc.perform(get("/api/database-instances")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data[0].id").value(1))
-                .andExpect(jsonPath("$.data[0].instanceName")
+                .andExpect(jsonPath("$.data.content[0].id").value(1))
+                .andExpect(jsonPath("$.data.content[0].instanceName")
                         .value("PMIS-DB-01"))
-                .andExpect(jsonPath("$.data[0].dbmsProduct")
+                .andExpect(jsonPath("$.data.content[0].dbmsProduct")
                         .value("PostgreSQL"))
-                .andExpect(jsonPath("$.data[0].environment").value("DEV"));
+                .andExpect(jsonPath("$.data.content[0].environment")
+                        .value("DEV"))
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.totalPages").value(1))
+                .andExpect(jsonPath("$.data.number").value(0))
+                .andExpect(jsonPath("$.data.size").value(20));
 
-        then(databaseInstanceQueryService).should().findAll();
+        then(databaseInstanceQueryService)
+                .should().search(any(SearchDatabaseInstanceRequest.class));
     }
 
     @Test
     @WithMockUser(roles = "USER")
-    void findAll_environment로_데이터베이스_인스턴스를_검색할_수_있다()
+    void search_복합조건과_페이징_정렬_파라미터를_전달한다()
             throws Exception {
 
-        given(databaseInstanceQueryService.findByEnvironment(CiEnvironment.DEV))
-                .willReturn(List.of(createResponse()));
-
-        mockMvc.perform(get("/api/database-instances")
-                        .param("environment", "DEV")
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data[0].environment").value("DEV"));
-
-        then(databaseInstanceQueryService).should()
-                .findByEnvironment(CiEnvironment.DEV);
-    }
-
-    @Test
-    @WithMockUser(roles = "USER")
-    void findAll_status로_데이터베이스_인스턴스를_검색할_수_있다()
-            throws Exception {
-
-        given(databaseInstanceQueryService.findByStatus(DatabaseStatus.ACTIVE))
-                .willReturn(List.of(createResponse()));
-
-        mockMvc.perform(get("/api/database-instances")
-                        .param("status", "ACTIVE")
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].status").value("ACTIVE"));
-
-        then(databaseInstanceQueryService).should()
-                .findByStatus(DatabaseStatus.ACTIVE);
-    }
-
-    @Test
-    @WithMockUser(roles = "USER")
-    void findAll_keyword로_데이터베이스_인스턴스를_검색할_수_있다()
-            throws Exception {
-
-        given(databaseInstanceQueryService.searchByInstanceName("PMIS"))
-                .willReturn(List.of(createResponse()));
+        given(databaseInstanceQueryService.search(
+                any(SearchDatabaseInstanceRequest.class)
+        )).willReturn(createPage());
 
         mockMvc.perform(get("/api/database-instances")
                         .param("keyword", "PMIS")
+                        .param("environment", "DEV")
+                        .param("status", "ACTIVE")
+                        .param("page", "2")
+                        .param("size", "5")
+                        .param("sortBy", "instanceName")
+                        .param("direction", "DESC")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].instanceName")
-                        .value("PMIS-DB-01"));
+                .andExpect(jsonPath("$.success").value(true));
 
-        then(databaseInstanceQueryService).should()
-                .searchByInstanceName("PMIS");
+        org.mockito.ArgumentCaptor<SearchDatabaseInstanceRequest> captor =
+                org.mockito.ArgumentCaptor.forClass(
+                        SearchDatabaseInstanceRequest.class
+                );
+
+        then(databaseInstanceQueryService).should().search(captor.capture());
+
+        SearchDatabaseInstanceRequest request = captor.getValue();
+
+        assertEquals("PMIS", request.getKeyword());
+        assertEquals(CiEnvironment.DEV, request.getEnvironment());
+        assertEquals(DatabaseStatus.ACTIVE, request.getStatus());
+        assertEquals(2, request.getPage());
+        assertEquals(5, request.getSize());
+        assertEquals("instanceName", request.getSortBy());
+        assertEquals("DESC", request.getDirection());
     }
 
     @Test
@@ -190,35 +187,37 @@ class DatabaseInstanceQueryControllerTest {
 
     @Test
     @WithMockUser(roles = "PM")
-    void findAll_PM도_데이터베이스_인스턴스를_조회할_수_있다()
+    void search_PM도_데이터베이스_인스턴스를_조회할_수_있다()
             throws Exception {
 
-        given(databaseInstanceQueryService.findAll())
-                .willReturn(List.of(createResponse()));
+        given(databaseInstanceQueryService.search(
+                any(SearchDatabaseInstanceRequest.class)
+        )).willReturn(createPage());
 
         mockMvc.perform(get("/api/database-instances")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        then(databaseInstanceQueryService).should().findAll();
+        then(databaseInstanceQueryService)
+                .should().search(any(SearchDatabaseInstanceRequest.class));
     }
 
     @Test
     @WithMockUser(roles = "GUEST")
-    void findAll_GUEST는_데이터베이스_인스턴스를_조회할_수_없다()
-                    throws Exception {
+    void search_GUEST는_데이터베이스_인스턴스를_조회할_수_없다()
+            throws Exception {
 
-            mockMvc.perform(get("/api/database-instances")
-                            .accept(MediaType.APPLICATION_JSON))
+        mockMvc.perform(get("/api/database-instances")
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false));
 
-            then(databaseInstanceQueryService).shouldHaveNoInteractions();
+        then(databaseInstanceQueryService).shouldHaveNoInteractions();
     }
 
     @Test
-    void findAll_인증되지_않은_사용자는_조회할_수_없다()
+    void search_인증되지_않은_사용자는_조회할_수_없다()
             throws Exception {
 
         mockMvc.perform(get("/api/database-instances")
@@ -227,6 +226,14 @@ class DatabaseInstanceQueryControllerTest {
                 .andExpect(jsonPath("$.success").value(false));
 
         then(databaseInstanceQueryService).shouldHaveNoInteractions();
+    }
+
+    private Page<DatabaseInstanceResponse> createPage() {
+        return new PageImpl<>(
+                List.of(createResponse()),
+                PageRequest.of(0, 20),
+                1
+        );
     }
 
     private DatabaseInstanceResponse createResponse() {

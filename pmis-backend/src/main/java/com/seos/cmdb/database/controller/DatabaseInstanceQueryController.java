@@ -1,19 +1,16 @@
 
 package com.seos.cmdb.database.controller;
 
-import com.seos.cmdb.ci.entity.CiEnvironment;
+import com.seos.cmdb.database.dto.request.SearchDatabaseInstanceRequest;
 import com.seos.cmdb.database.dto.response.DatabaseInstanceResponse;
-import com.seos.cmdb.database.entity.DatabaseStatus;
 import com.seos.cmdb.database.service.DatabaseInstanceQueryService;
 import com.seos.common.exception.BusinessException;
 import com.seos.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/database-instances")
@@ -24,26 +21,24 @@ public class DatabaseInstanceQueryController {
 
     /**
      * 데이터베이스 인스턴스 목록 조회 및 조건 검색
+     *
+     * 지원 조건:
+     * - keyword
+     * - environment
+     * - status
+     * - page
+     * - size
+     * - sortBy
+     * - direction
      */
     @GetMapping
     @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<ApiResponse<List<DatabaseInstanceResponse>>> findAll(
-            @RequestParam(required = false) CiEnvironment environment,
-            @RequestParam(required = false) DatabaseStatus status,
-            @RequestParam(required = false) String keyword
+    public ResponseEntity<ApiResponse<Page<DatabaseInstanceResponse>>> search(
+            @ModelAttribute SearchDatabaseInstanceRequest request
     ) {
 
-        List<DatabaseInstanceResponse> response;
-
-        if (environment != null) {
-            response = databaseInstanceQueryService.findByEnvironment(environment);
-        } else if (status != null) {
-            response = databaseInstanceQueryService.findByStatus(status);
-        } else if (keyword != null && !keyword.isBlank()) {
-            response = databaseInstanceQueryService.searchByInstanceName(keyword);
-        } else {
-            response = databaseInstanceQueryService.findAll();
-        }
+        Page<DatabaseInstanceResponse> response =
+                databaseInstanceQueryService.search(request);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
