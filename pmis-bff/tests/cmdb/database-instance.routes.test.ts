@@ -66,6 +66,22 @@ describe("Database Instance routes", () => {
     empty: false,
   };
 
+  const createDatabaseInstanceRequest = {
+    instanceName: "ORACLE-PROD-01",
+    dbmsProduct: "Oracle",
+    dbmsVersion: "19c",
+    environment: "PROD",
+    importance: "CRITICAL",
+    status: "ACTIVE",
+    description: "운영 Oracle 데이터베이스 인스턴스",
+  };
+
+  const registeredDatabaseInstanceResponse = {
+    ...databaseInstanceResponse,
+    id: 2,
+    instanceName: "ORACLE-PROD-02",
+  };
+
   beforeEach(async () => {
     sessionStore = new MemorySessionStore();
     await sessionStore.set(session);
@@ -97,6 +113,25 @@ describe("Database Instance routes", () => {
         }),
         {
           status: 200,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      ),
+    );
+  }
+
+  function mockCreatedResponse(data: unknown) {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          code: "SUCCESS",
+          message: "데이터베이스 인스턴스가 등록되었습니다.",
+          data,
+        }),
+        {
+          status: 201,
           headers: {
             "Content-Type": "application/json",
           },
@@ -266,6 +301,264 @@ describe("Database Instance routes", () => {
       success: false,
       code: "DATABASE_INSTANCE_001",
       message: "데이터베이스 인스턴스를 찾을 수 없습니다.",
+    });
+  });
+
+  it("CI 연결 없이 데이터베이스 인스턴스를 등록한다", async () => {
+    mockCreatedResponse(registeredDatabaseInstanceResponse);
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/database-instances",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: createDatabaseInstanceRequest,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      success: true,
+      code: "SUCCESS",
+      message: "데이터베이스 인스턴스가 등록되었습니다.",
+      data: registeredDatabaseInstanceResponse,
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    const [url, options] = fetchMock.mock.calls[0];
+
+    expect(new URL(url).pathname).toBe("/api/database-instances");
+    expect(options).toMatchObject({
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-access-token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(createDatabaseInstanceRequest),
+    });
+  });
+
+  it("기존 DATABASE CI를 연결하여 데이터베이스 인스턴스를 등록한다", async () => {
+    const request = {
+      ...createDatabaseInstanceRequest,
+      ciId: 100,
+    };
+
+    const responseData = {
+      ...registeredDatabaseInstanceResponse,
+      ciId: 100,
+      ciCode: "CI-DB-001",
+      ciName: "ORACLE-PROD-CI",
+      ciTypeId: 10,
+      ciTypeCode: "DATABASE",
+      ciTypeName: "Database",
+      ciStatus: "ACTIVE",
+    };
+
+    mockCreatedResponse(responseData);
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/database-instances",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: request,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      success: true,
+      data: responseData,
+    });
+
+    const [url, options] = fetchMock.mock.calls[0];
+
+    expect(new URL(url).pathname).toBe("/api/database-instances");
+    expect(options.method).toBe("POST");
+    expect(JSON.parse(options.body)).toEqual(request);
+  });
+
+  it("신규 DATABASE CI 정보를 함께 전달하여 데이터베이스 인스턴스를 등록한다", async () => {
+    const request = {
+      ...createDatabaseInstanceRequest,
+      ciName: "ORACLE-PROD-CI",
+      ciTypeId: 10,
+      managerId: 1,
+      location: "서울 데이터센터",
+      ciDescription: "운영 Oracle 데이터베이스 CI",
+    };
+
+    const responseData = {
+      ...registeredDatabaseInstanceResponse,
+      ciId: 101,
+      ciCode: "CI-DB-101",
+      ciName: "ORACLE-PROD-CI",
+      ciTypeId: 10,
+      ciTypeCode: "DATABASE",
+      ciTypeName: "Database",
+      ciStatus: "PLANNED",
+    };
+
+    mockCreatedResponse(responseData);
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/database-instances",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: request,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      success: true,
+      data: responseData,
+    });
+
+    const [url, options] = fetchMock.mock.calls[0];
+
+    expect(new URL(url).pathname).toBe("/api/database-instances");
+    expect(options.method).toBe("POST");
+    expect(JSON.parse(options.body)).toEqual(request);
+  });
+
+  it("필수 등록 정보가 누락되면 Backend 호출 전에 거부한다", async () => {
+    const {
+      instanceName: _instanceName,
+      ...requestWithoutInstanceName
+    } = createDatabaseInstanceRequest;
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/database-instances",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: requestWithoutInstanceName,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("지원하지 않는 중요도 값은 Backend 호출 전에 거부한다", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/database-instances",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: {
+        ...createDatabaseInstanceRequest,
+        importance: "URGENT",
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("CI ID와 신규 CI 생성 정보를 동시에 전달하면 거부한다", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/database-instances",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: {
+        ...createDatabaseInstanceRequest,
+        ciId: 100,
+        ciName: "ORACLE-PROD-CI",
+        ciTypeId: 10,
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("신규 CI 생성 시 CI 이름과 CI 유형 ID 중 하나만 전달하면 거부한다", async () => {
+    const responseWithoutCiTypeId = await app.inject({
+      method: "POST",
+      url: "/api/database-instances",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: {
+        ...createDatabaseInstanceRequest,
+        ciName: "ORACLE-PROD-CI",
+      },
+    });
+
+    expect(responseWithoutCiTypeId.statusCode).toBe(400);
+
+    const responseWithoutCiName = await app.inject({
+      method: "POST",
+      url: "/api/database-instances",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: {
+        ...createDatabaseInstanceRequest,
+        ciTypeId: 10,
+      },
+    });
+
+    expect(responseWithoutCiName.statusCode).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("등록 요청에 세션 쿠키가 없으면 Backend 호출 없이 401을 반환한다", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/database-instances",
+      payload: createDatabaseInstanceRequest,
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toMatchObject({
+      success: false,
+      code: "UNAUTHORIZED",
+    });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("등록 Backend 오류의 상태 코드와 오류 코드를 유지한다", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: false,
+          code: "DATABASE_INSTANCE_002",
+          message: "데이터베이스 인스턴스 등록에 실패했습니다.",
+          data: null,
+        }),
+        {
+          status: 400,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      ),
+    );
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/database-instances",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: createDatabaseInstanceRequest,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({
+      success: false,
+      code: "DATABASE_INSTANCE_002",
+      message: "데이터베이스 인스턴스 등록에 실패했습니다.",
     });
   });
 });

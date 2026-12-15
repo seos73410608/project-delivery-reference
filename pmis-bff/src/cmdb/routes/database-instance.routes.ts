@@ -8,11 +8,15 @@ import type {
 import { BackendApiError } from "../../common/backend/backend-api.client.js";
 import { requireSession } from "../../common/auth/require-session.js";
 
-import { searchDatabaseInstancesQuerySchema } from "../schemas/database-instance.schema.js";
+import {
+  createDatabaseInstanceBodySchema,
+  searchDatabaseInstancesQuerySchema,
+} from "../schemas/database-instance.schema.js";
 
 import { databaseInstanceService } from "../services/database-instance.service.js";
 
 import type {
+  CreateDatabaseInstanceRequest,
   SearchDatabaseInstancesRequest,
 } from "../types/database-instance.types.js";
 
@@ -55,6 +59,42 @@ function sendUnauthorized(reply: FastifyReply): FastifyReply {
 export default async function databaseInstanceRoutes(
   app: FastifyInstance,
 ): Promise<void> {
+  // 데이터베이스 인스턴스 등록
+  // POST /database-instances
+  app.post<{ Body: CreateDatabaseInstanceRequest }>(
+    "/database-instances",
+    {
+      preHandler: requireSession,
+      schema: {
+        body: createDatabaseInstanceBodySchema,
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data = await databaseInstanceService.createDatabaseInstance(
+          accessToken,
+          request.body,
+          request.backendAuthContext ?? undefined,
+        );
+
+        return reply.status(201).send({
+          success: true,
+          code: "SUCCESS",
+          message: "데이터베이스 인스턴스가 등록되었습니다.",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
   // 데이터베이스 인스턴스 검색 및 페이지 조회
   // GET /database-instances
   app.get<{ Querystring: DatabaseInstanceSearchQuery }>(

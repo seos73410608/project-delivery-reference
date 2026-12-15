@@ -3,11 +3,16 @@ import { backendApiClient } from "../../common/backend/backend-api.client.js";
 import type { BackendApiAuthContext } from "../../common/backend/backend-api.types.js";
 
 import type {
+  CreateDatabaseInstanceRequest,
   DatabaseInstancePageResponse,
+  DatabaseInstanceResponse,
   SearchDatabaseInstancesRequest,
 } from "../types/database-instance.types.js";
 
 export class DatabaseInstanceService {
+  /**
+   * 데이터베이스 인스턴스 검색 및 페이지 조회
+   */
   async getDatabaseInstances(
     accessToken: string,
     query: SearchDatabaseInstancesRequest = {},
@@ -30,6 +35,23 @@ export class DatabaseInstanceService {
       method: "GET",
       path,
       accessToken,
+      ...(authContext ? { authContext } : {}),
+    });
+  }
+
+  /**
+   * 데이터베이스 인스턴스 등록
+   */
+  async createDatabaseInstance(
+    accessToken: string,
+    request: CreateDatabaseInstanceRequest,
+    authContext?: BackendApiAuthContext,
+  ): Promise<DatabaseInstanceResponse | null> {
+    return backendApiClient.request<DatabaseInstanceResponse>({
+      method: "POST",
+      path: "/api/database-instances",
+      accessToken,
+      body: request,
       ...(authContext ? { authContext } : {}),
     });
   }

@@ -48,6 +48,31 @@ export interface SearchDatabaseInstancesRequest {
   size?: number;
 }
 
+/**
+ * DatabaseInstance 등록 요청
+ *
+ * CI 연결 방식:
+ * 1. CI 미연결: ciId, ciName, ciTypeId 생략
+ * 2. 기존 CI 연결: ciId 전달
+ * 3. 신규 CI 생성: ciName, ciTypeId 함께 전달
+ */
+export interface CreateDatabaseInstanceRequest {
+  instanceName: string;
+  dbmsProduct: string;
+  dbmsVersion?: string;
+  environment: DatabaseInstanceEnvironment;
+  importance: DatabaseInstanceImportance;
+  status: DatabaseInstanceStatus;
+  description?: string;
+
+  ciId?: number;
+  ciName?: string;
+  ciTypeId?: number;
+  managerId?: number;
+  location?: string;
+  ciDescription?: string;
+}
+
 export interface DatabaseInstanceResponse {
   id: number;
   instanceName: string;
