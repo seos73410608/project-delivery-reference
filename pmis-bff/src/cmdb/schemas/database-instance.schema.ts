@@ -192,3 +192,18 @@ export const updateDatabaseInstanceBodySchema = {
     description: optionalTextSchema(5000),
   },
 } as const;
+
+/**
+ * DatabaseInstance 상태 변경 요청
+ */
+export const changeDatabaseInstanceStatusBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["status"],
+  properties: {
+    status: {
+      type: "string",
+      enum: databaseInstanceStatusValues,
+    },
+  },
+} as const;

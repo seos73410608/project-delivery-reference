@@ -89,6 +89,13 @@ export interface UpdateDatabaseInstanceRequest {
   description?: string;
 }
 
+/**
+ * DatabaseInstance 상태 변경 요청
+ */
+export interface ChangeDatabaseInstanceStatusRequest {
+  status: DatabaseInstanceStatus;
+}
+
 export interface DatabaseInstanceResponse {
   id: number;
   instanceName: string;

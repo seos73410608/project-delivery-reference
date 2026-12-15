@@ -9,6 +9,7 @@ import { BackendApiError } from "../../common/backend/backend-api.client.js";
 import { requireSession } from "../../common/auth/require-session.js";
 
 import {
+  changeDatabaseInstanceStatusBodySchema,
   createDatabaseInstanceBodySchema,
   searchDatabaseInstancesQuerySchema,
   updateDatabaseInstanceBodySchema,
@@ -17,6 +18,7 @@ import {
 import { databaseInstanceService } from "../services/database-instance.service.js";
 
 import type {
+  ChangeDatabaseInstanceStatusRequest,
   CreateDatabaseInstanceRequest,
   SearchDatabaseInstancesRequest,
   UpdateDatabaseInstanceRequest,
@@ -144,6 +146,58 @@ export default async function databaseInstanceRoutes(
           success: true,
           code: "SUCCESS",
           message: "데이터베이스 인스턴스 정보를 수정했습니다.",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
+  // 데이터베이스 인스턴스 상태 변경
+  // PATCH /database-instances/:id/status
+  app.patch<{
+    Params: DatabaseInstanceIdParams;
+    Body: ChangeDatabaseInstanceStatusRequest;
+  }>(
+    "/database-instances/:id/status",
+    {
+      preHandler: requireSession,
+      schema: {
+        params: {
+          type: "object",
+          additionalProperties: false,
+          required: ["id"],
+          properties: {
+            id: {
+              type: "integer",
+              minimum: 1,
+            },
+          },
+        },
+        body: changeDatabaseInstanceStatusBodySchema,
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data =
+          await databaseInstanceService.changeDatabaseInstanceStatus(
+            accessToken,
+            request.params.id,
+            request.body,
+            request.backendAuthContext ?? undefined,
+          );
+
+        return reply.send({
+          success: true,
+          code: "SUCCESS",
+          message: "데이터베이스 인스턴스 상태를 변경했습니다.",
           data,
         });
       } catch (error) {

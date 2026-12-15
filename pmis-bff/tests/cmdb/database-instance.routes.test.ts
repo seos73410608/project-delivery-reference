@@ -735,4 +735,160 @@ describe("Database Instance routes", () => {
       message: "데이터베이스 인스턴스를 찾을 수 없습니다.",
     });
   });
+
+
+  // Database Instance 상태 변경 테스트
+
+  it("데이터베이스 인스턴스 상태를 변경한다", async () => {
+    const request = {
+      status: "INACTIVE",
+    };
+
+    const responseData = {
+      ...databaseInstanceResponse,
+      status: "INACTIVE",
+      updatedAt: "2026-12-16T08:00:00",
+    };
+
+    mockSuccessResponse(responseData);
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/api/database-instances/1/status",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: request,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      success: true,
+      code: "SUCCESS",
+      message: "데이터베이스 인스턴스 상태를 변경했습니다.",
+      data: responseData,
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    const [url, options] = fetchMock.mock.calls[0];
+
+    expect(new URL(url).pathname).toBe(
+      "/api/database-instances/1/status",
+    );
+    expect(options).toMatchObject({
+      method: "PATCH",
+      headers: {
+        Authorization: "Bearer test-access-token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(request),
+    });
+  });
+
+  it("상태 변경 요청에 상태 값이 누락되면 Backend 호출 전에 거부한다", async () => {
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/api/database-instances/1/status",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: {},
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("지원하지 않는 상태 값은 Backend 호출 전에 거부한다", async () => {
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/api/database-instances/1/status",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: {
+        status: "MAINTENANCE",
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("잘못된 상태 변경 대상 ID는 Backend 호출 전에 거부한다", async () => {
+    const invalidIds = ["0", "-1", "abc", "1.5"];
+
+    for (const id of invalidIds) {
+      const response = await app.inject({
+        method: "PATCH",
+        url: `/api/database-instances/${id}/status`,
+        headers: {
+          cookie: cookieHeader,
+        },
+        payload: {
+          status: "INACTIVE",
+        },
+      });
+
+      expect(response.statusCode).toBe(400);
+    }
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("상태 변경 요청에 세션 쿠키가 없으면 Backend 호출 없이 401을 반환한다", async () => {
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/api/database-instances/1/status",
+      payload: {
+        status: "INACTIVE",
+      },
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toMatchObject({
+      success: false,
+      code: "UNAUTHORIZED",
+    });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("상태 변경 Backend 오류의 상태 코드와 오류 코드를 유지한다", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: false,
+          code: "DATABASE_INSTANCE_004",
+          message: "데이터베이스 인스턴스 상태를 변경할 수 없습니다.",
+          data: null,
+        }),
+        {
+          status: 400,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      ),
+    );
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/api/database-instances/1/status",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: {
+        status: "INACTIVE",
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({
+      success: false,
+      code: "DATABASE_INSTANCE_004",
+      message: "데이터베이스 인스턴스 상태를 변경할 수 없습니다.",
+    });
+  });
 });

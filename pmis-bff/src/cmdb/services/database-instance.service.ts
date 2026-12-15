@@ -3,6 +3,7 @@ import { backendApiClient } from "../../common/backend/backend-api.client.js";
 import type { BackendApiAuthContext } from "../../common/backend/backend-api.types.js";
 
 import type {
+  ChangeDatabaseInstanceStatusRequest,
   CreateDatabaseInstanceRequest,
   DatabaseInstancePageResponse,
   DatabaseInstanceResponse,
@@ -69,6 +70,24 @@ export class DatabaseInstanceService {
     return backendApiClient.request<DatabaseInstanceResponse>({
       method: "PUT",
       path: `/api/database-instances/${id}`,
+      accessToken,
+      body: request,
+      ...(authContext ? { authContext } : {}),
+    });
+  }
+
+  /**
+   * 데이터베이스 인스턴스 상태 변경
+   */
+  async changeDatabaseInstanceStatus(
+    accessToken: string,
+    id: number,
+    request: ChangeDatabaseInstanceStatusRequest,
+    authContext?: BackendApiAuthContext,
+  ): Promise<DatabaseInstanceResponse | null> {
+    return backendApiClient.request<DatabaseInstanceResponse>({
+      method: "PATCH",
+      path: `/api/database-instances/${id}/status`,
       accessToken,
       body: request,
       ...(authContext ? { authContext } : {}),
