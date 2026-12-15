@@ -11,6 +11,7 @@ import { requireSession } from "../../common/auth/require-session.js";
 import {
   createDatabaseInstanceBodySchema,
   searchDatabaseInstancesQuerySchema,
+  updateDatabaseInstanceBodySchema,
 } from "../schemas/database-instance.schema.js";
 
 import { databaseInstanceService } from "../services/database-instance.service.js";
@@ -18,10 +19,15 @@ import { databaseInstanceService } from "../services/database-instance.service.j
 import type {
   CreateDatabaseInstanceRequest,
   SearchDatabaseInstancesRequest,
+  UpdateDatabaseInstanceRequest,
 } from "../types/database-instance.types.js";
 
 interface DatabaseInstanceSearchQuery
   extends SearchDatabaseInstancesRequest {}
+
+interface DatabaseInstanceIdParams {
+  id: number;
+}
 
 function getAccessToken(request: FastifyRequest): string | null {
   return request.backendAccessToken;
@@ -87,6 +93,57 @@ export default async function databaseInstanceRoutes(
           success: true,
           code: "SUCCESS",
           message: "데이터베이스 인스턴스가 등록되었습니다.",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
+  // 데이터베이스 인스턴스 정보 수정
+  // PUT /database-instances/:id
+  app.put<{
+    Params: DatabaseInstanceIdParams;
+    Body: UpdateDatabaseInstanceRequest;
+  }>(
+    "/database-instances/:id",
+    {
+      preHandler: requireSession,
+      schema: {
+        params: {
+          type: "object",
+          additionalProperties: false,
+          required: ["id"],
+          properties: {
+            id: {
+              type: "integer",
+              minimum: 1,
+            },
+          },
+        },
+        body: updateDatabaseInstanceBodySchema,
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data = await databaseInstanceService.updateDatabaseInstance(
+          accessToken,
+          request.params.id,
+          request.body,
+          request.backendAuthContext ?? undefined,
+        );
+
+        return reply.send({
+          success: true,
+          code: "SUCCESS",
+          message: "데이터베이스 인스턴스 정보를 수정했습니다.",
           data,
         });
       } catch (error) {

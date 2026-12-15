@@ -73,6 +73,22 @@ export interface CreateDatabaseInstanceRequest {
   ciDescription?: string;
 }
 
+/**
+ * DatabaseInstance 수정 요청
+ *
+ * PUT 방식으로 전체 수정 대상 필드를 전달한다.
+ * CI 연결 정보는 수정 대상에 포함하지 않는다.
+ */
+export interface UpdateDatabaseInstanceRequest {
+  instanceName: string;
+  dbmsProduct: string;
+  dbmsVersion?: string;
+  environment: DatabaseInstanceEnvironment;
+  importance: DatabaseInstanceImportance;
+  status: DatabaseInstanceStatus;
+  description?: string;
+}
+
 export interface DatabaseInstanceResponse {
   id: number;
   instanceName: string;

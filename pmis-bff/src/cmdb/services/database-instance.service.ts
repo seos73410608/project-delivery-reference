@@ -7,6 +7,7 @@ import type {
   DatabaseInstancePageResponse,
   DatabaseInstanceResponse,
   SearchDatabaseInstancesRequest,
+  UpdateDatabaseInstanceRequest,
 } from "../types/database-instance.types.js";
 
 export class DatabaseInstanceService {
@@ -50,6 +51,24 @@ export class DatabaseInstanceService {
     return backendApiClient.request<DatabaseInstanceResponse>({
       method: "POST",
       path: "/api/database-instances",
+      accessToken,
+      body: request,
+      ...(authContext ? { authContext } : {}),
+    });
+  }
+
+  /**
+   * 데이터베이스 인스턴스 정보 수정
+   */
+  async updateDatabaseInstance(
+    accessToken: string,
+    id: number,
+    request: UpdateDatabaseInstanceRequest,
+    authContext?: BackendApiAuthContext,
+  ): Promise<DatabaseInstanceResponse | null> {
+    return backendApiClient.request<DatabaseInstanceResponse>({
+      method: "PUT",
+      path: `/api/database-instances/${id}`,
       accessToken,
       body: request,
       ...(authContext ? { authContext } : {}),

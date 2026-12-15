@@ -76,10 +76,26 @@ describe("Database Instance routes", () => {
     description: "운영 Oracle 데이터베이스 인스턴스",
   };
 
+  const updateDatabaseInstanceRequest = {
+    instanceName: "ORACLE-PROD-01-UPDATED",
+    dbmsProduct: "Oracle",
+    dbmsVersion: "21c",
+    environment: "PROD",
+    importance: "HIGH",
+    status: "ACTIVE",
+    description: "수정된 운영 Oracle 데이터베이스 인스턴스",
+  };
+
   const registeredDatabaseInstanceResponse = {
     ...databaseInstanceResponse,
     id: 2,
     instanceName: "ORACLE-PROD-02",
+  };
+
+  const updatedDatabaseInstanceResponse = {
+    ...databaseInstanceResponse,
+    ...updateDatabaseInstanceRequest,
+    updatedAt: "2026-12-15T10:00:00",
   };
 
   beforeEach(async () => {
@@ -559,6 +575,164 @@ describe("Database Instance routes", () => {
       success: false,
       code: "DATABASE_INSTANCE_002",
       message: "데이터베이스 인스턴스 등록에 실패했습니다.",
+    });
+  });
+
+  // Database Instance 수정 테스트
+
+  it("데이터베이스 인스턴스 정보를 수정한다", async () => {
+    mockSuccessResponse(updatedDatabaseInstanceResponse);
+
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/database-instances/1",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: updateDatabaseInstanceRequest,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      success: true,
+      code: "SUCCESS",
+      message: "데이터베이스 인스턴스 정보를 수정했습니다.",
+      data: updatedDatabaseInstanceResponse,
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    const [url, options] = fetchMock.mock.calls[0];
+
+    expect(new URL(url).pathname).toBe("/api/database-instances/1");
+    expect(options).toMatchObject({
+      method: "PUT",
+      headers: {
+        Authorization: "Bearer test-access-token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updateDatabaseInstanceRequest),
+    });
+  });
+
+  it("수정 요청의 필수 필드가 누락되면 Backend 호출 전에 거부한다", async () => {
+    const {
+      instanceName: _instanceName,
+      ...requestWithoutInstanceName
+    } = updateDatabaseInstanceRequest;
+
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/database-instances/1",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: requestWithoutInstanceName,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("수정 요청에 지원하지 않는 중요도·환경·상태 값이 있으면 거부한다", async () => {
+    const invalidRequests = [
+      {
+        ...updateDatabaseInstanceRequest,
+        importance: "URGENT",
+      },
+      {
+        ...updateDatabaseInstanceRequest,
+        environment: "PRODUCTION",
+      },
+      {
+        ...updateDatabaseInstanceRequest,
+        status: "MAINTENANCE",
+      },
+    ];
+
+    for (const payload of invalidRequests) {
+      const response = await app.inject({
+        method: "PUT",
+        url: "/api/database-instances/1",
+        headers: {
+          cookie: cookieHeader,
+        },
+        payload,
+      });
+
+      expect(response.statusCode).toBe(400);
+    }
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("잘못된 데이터베이스 인스턴스 ID는 Backend 호출 전에 거부한다", async () => {
+    const invalidIds = ["0", "-1", "abc", "1.5"];
+
+    for (const id of invalidIds) {
+      const response = await app.inject({
+        method: "PUT",
+        url: `/api/database-instances/${id}`,
+        headers: {
+          cookie: cookieHeader,
+        },
+        payload: updateDatabaseInstanceRequest,
+      });
+
+      expect(response.statusCode).toBe(400);
+    }
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("수정 요청에 세션 쿠키가 없으면 Backend 호출 없이 401을 반환한다", async () => {
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/database-instances/1",
+      payload: updateDatabaseInstanceRequest,
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toMatchObject({
+      success: false,
+      code: "UNAUTHORIZED",
+    });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("수정 Backend 오류의 상태 코드와 오류 코드를 유지한다", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: false,
+          code: "DATABASE_INSTANCE_003",
+          message: "데이터베이스 인스턴스를 찾을 수 없습니다.",
+          data: null,
+        }),
+        {
+          status: 404,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      ),
+    );
+
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/database-instances/999",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: updateDatabaseInstanceRequest,
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toMatchObject({
+      success: false,
+      code: "DATABASE_INSTANCE_003",
+      message: "데이터베이스 인스턴스를 찾을 수 없습니다.",
     });
   });
 });

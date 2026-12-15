@@ -156,3 +156,39 @@ export const createDatabaseInstanceBodySchema = {
     },
   ],
 } as const;
+
+/**
+ * DatabaseInstance 수정 요청
+ *
+ * PUT 방식으로 전체 수정 대상 필드를 전달한다.
+ * CI 연결 정보는 수정 대상에 포함하지 않는다.
+ */
+export const updateDatabaseInstanceBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "instanceName",
+    "dbmsProduct",
+    "environment",
+    "importance",
+    "status",
+  ],
+  properties: {
+    instanceName: requiredTextSchema(200),
+    dbmsProduct: requiredTextSchema(100),
+    dbmsVersion: optionalTextSchema(100),
+    environment: {
+      type: "string",
+      enum: databaseInstanceEnvironmentValues,
+    },
+    importance: {
+      type: "string",
+      enum: databaseInstanceImportanceValues,
+    },
+    status: {
+      type: "string",
+      enum: databaseInstanceStatusValues,
+    },
+    description: optionalTextSchema(5000),
+  },
+} as const;
