@@ -24,6 +24,9 @@ const optionalTextSchema = (maxLength: number) => ({
   maxLength,
 } as const);
 
+/**
+ * Database 등록 요청 검증
+ */
 export const createDatabaseBodySchema = {
   type: "object",
   additionalProperties: false,
@@ -44,5 +47,31 @@ export const createDatabaseBodySchema = {
       enum: databaseStatusValues,
     },
     description: optionalTextSchema(5000),
+  },
+} as const;
+
+/**
+ * Database 검색 조건 검증
+ */
+export const searchDatabasesQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    databaseInstanceId: {
+      type: "integer",
+      minimum: 1,
+    },
+    importance: {
+      type: "string",
+      enum: databaseImportanceValues,
+    },
+    status: {
+      type: "string",
+      enum: databaseStatusValues,
+    },
+    keyword: {
+      type: "string",
+      maxLength: 200,
+    },
   },
 } as const;

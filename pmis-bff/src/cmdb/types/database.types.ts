@@ -22,6 +22,16 @@ export interface CreateDatabaseRequest {
 }
 
 /**
+ * Database 검색 조건
+ */
+export interface SearchDatabasesQuery {
+  databaseInstanceId?: number;
+  importance?: DatabaseImportance;
+  status?: DatabaseStatus;
+  keyword?: string;
+}
+
+/**
  * Database 응답
  */
 export interface DatabaseResponse {

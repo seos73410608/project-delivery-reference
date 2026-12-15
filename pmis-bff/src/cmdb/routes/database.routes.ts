@@ -1,3 +1,4 @@
+
 import type {
   FastifyInstance,
   FastifyReply,
@@ -7,16 +8,24 @@ import type {
 import { BackendApiError } from "../../common/backend/backend-api.client.js";
 import { requireSession } from "../../common/auth/require-session.js";
 
-import { createDatabaseBodySchema } from "../schemas/database.schema.js";
+import {
+  createDatabaseBodySchema,
+  searchDatabasesQuerySchema,
+} from "../schemas/database.schema.js";
 
 import { databaseService } from "../services/database.service.js";
 
 import type {
   CreateDatabaseRequest,
+  SearchDatabasesQuery,
 } from "../types/database.types.js";
 
 interface DatabaseInstanceIdParams {
   instanceId: number;
+}
+
+interface DatabaseIdParams {
+  id: number;
 }
 
 function getAccessToken(request: FastifyRequest): string | null {
@@ -55,7 +64,141 @@ function sendUnauthorized(reply: FastifyReply): FastifyReply {
 export default async function databaseRoutes(
   app: FastifyInstance,
 ): Promise<void> {
-  // 데이터베이스 등록
+  // Database 검색
+  // GET /databases
+  app.get<{
+    Querystring: SearchDatabasesQuery;
+  }>(
+    "/databases",
+    {
+      preHandler: requireSession,
+      schema: {
+        querystring: searchDatabasesQuerySchema,
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data = await databaseService.searchDatabases(
+          accessToken,
+          request.query,
+          request.backendAuthContext ?? undefined,
+        );
+
+        return reply.status(200).send({
+          success: true,
+          code: "SUCCESS",
+          message: "데이터베이스 목록을 조회했습니다.",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
+  // Database 단건 조회
+  // GET /databases/:id
+  app.get<{
+    Params: DatabaseIdParams;
+  }>(
+    "/databases/:id",
+    {
+      preHandler: requireSession,
+      schema: {
+        params: {
+          type: "object",
+          additionalProperties: false,
+          required: ["id"],
+          properties: {
+            id: {
+              type: "integer",
+              minimum: 1,
+            },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data = await databaseService.findDatabaseById(
+          accessToken,
+          request.params.id,
+          request.backendAuthContext ?? undefined,
+        );
+
+        return reply.status(200).send({
+          success: true,
+          code: "SUCCESS",
+          message: "데이터베이스를 조회했습니다.",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
+  // Database Instance별 Database 목록 조회
+  // GET /database-instances/:instanceId/databases
+  app.get<{
+    Params: DatabaseInstanceIdParams;
+  }>(
+    "/database-instances/:instanceId/databases",
+    {
+      preHandler: requireSession,
+      schema: {
+        params: {
+          type: "object",
+          additionalProperties: false,
+          required: ["instanceId"],
+          properties: {
+            instanceId: {
+              type: "integer",
+              minimum: 1,
+            },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data = await databaseService.findDatabasesByInstanceId(
+          accessToken,
+          request.params.instanceId,
+          request.backendAuthContext ?? undefined,
+        );
+
+        return reply.status(200).send({
+          success: true,
+          code: "SUCCESS",
+          message: "인스턴스별 데이터베이스 목록을 조회했습니다.",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
+  // Database 등록
   // POST /database-instances/:instanceId/databases
   app.post<{
     Params: DatabaseInstanceIdParams;
