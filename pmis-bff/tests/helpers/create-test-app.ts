@@ -32,6 +32,7 @@ import ciRelationshipRoutes from "../../src/cmdb/routes/ci-relationship.routes.j
 import ciChangeHistoryRoutes from "../../src/cmdb/routes/ci-change-history.routes.js";
 import serverRoutes from "../../src/cmdb/routes/server.routes.js";
 import databaseInstanceRoutes from "../../src/cmdb/routes/database-instance.routes.js";
+import databaseRoutes from "../../src/cmdb/routes/database.routes.js";
 import projectConfigurationItemRoutes from "../../src/project/routes/project-configuration-item.routes.js";
 
 interface TestAppDependencies {
@@ -183,6 +184,10 @@ export async function createTestApp(
   });
 
   await app.register(databaseInstanceRoutes, {
+    prefix: "/api",
+  });
+
+  await app.register(databaseRoutes, {
     prefix: "/api",
   });
 

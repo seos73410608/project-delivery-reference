@@ -33,6 +33,7 @@ import ciRelationshipRoutes from "./cmdb/routes/ci-relationship.routes.js";
 import ciChangeHistoryRoutes from "./cmdb/routes/ci-change-history.routes.js";
 import serverRoutes from "./cmdb/routes/server.routes.js";
 import databaseInstanceRoutes from "./cmdb/routes/database-instance.routes.js";
+import databaseRoutes from "./cmdb/routes/database.routes.js";
 import projectConfigurationItemRoutes from "./project/routes/project-configuration-item.routes.js";
 
 const app = Fastify({
@@ -182,6 +183,10 @@ async function startServer(): Promise<void> {
   });
 
   await app.register(databaseInstanceRoutes, {
+    prefix: "/api",
+  });
+
+  await app.register(databaseRoutes, {
     prefix: "/api",
   });
 
