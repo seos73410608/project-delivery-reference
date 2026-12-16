@@ -32,6 +32,7 @@ import ciTypeRoutes from "./cmdb/routes/ci-type.routes.js";
 import ciRelationshipRoutes from "./cmdb/routes/ci-relationship.routes.js";
 import ciChangeHistoryRoutes from "./cmdb/routes/ci-change-history.routes.js";
 import serverRoutes from "./cmdb/routes/server.routes.js";
+import networkRoutes from "./cmdb/routes/network.routes.js";
 import databaseInstanceRoutes from "./cmdb/routes/database-instance.routes.js";
 import databaseRoutes from "./cmdb/routes/database.routes.js";
 import projectConfigurationItemRoutes from "./project/routes/project-configuration-item.routes.js";
@@ -179,6 +180,10 @@ async function startServer(): Promise<void> {
   });
 
   await app.register(serverRoutes, {
+    prefix: "/api",
+  });
+
+  await app.register(networkRoutes, {
     prefix: "/api",
   });
 
