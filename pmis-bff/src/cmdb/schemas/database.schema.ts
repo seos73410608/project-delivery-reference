@@ -51,6 +51,32 @@ export const createDatabaseBodySchema = {
 } as const;
 
 /**
+ * Database 수정 요청 검증
+ */
+export const updateDatabaseBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "databaseName",
+    "importance",
+    "status",
+  ],
+  properties: {
+    databaseName: requiredTextSchema(200),
+    purpose: optionalTextSchema(500),
+    importance: {
+      type: "string",
+      enum: databaseImportanceValues,
+    },
+    status: {
+      type: "string",
+      enum: databaseStatusValues,
+    },
+    description: optionalTextSchema(5000),
+  },
+} as const;
+
+/**
  * Database 검색 조건 검증
  */
 export const searchDatabasesQuerySchema = {

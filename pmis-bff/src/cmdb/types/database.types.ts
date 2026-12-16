@@ -22,6 +22,17 @@ export interface CreateDatabaseRequest {
 }
 
 /**
+ * Database 수정 요청
+ */
+export interface UpdateDatabaseRequest {
+  databaseName: string;
+  purpose?: string;
+  importance: DatabaseImportance;
+  status: DatabaseStatus;
+  description?: string;
+}
+
+/**
  * Database 검색 조건
  */
 export interface SearchDatabasesQuery {

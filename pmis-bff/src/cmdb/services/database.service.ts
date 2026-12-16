@@ -5,6 +5,7 @@ import type {
   CreateDatabaseRequest,
   DatabaseResponse,
   SearchDatabasesQuery,
+  UpdateDatabaseRequest,
 } from "../types/database.types.js";
 
 export class DatabaseService {
@@ -71,6 +72,24 @@ export class DatabaseService {
       method: "GET",
       path: `/api/database-instances/${instanceId}/databases`,
       accessToken,
+      ...(authContext ? { authContext } : {}),
+    });
+  }
+
+  /**
+   * Database 수정
+   */
+  async updateDatabase(
+    accessToken: string,
+    id: number,
+    request: UpdateDatabaseRequest,
+    authContext?: BackendApiAuthContext,
+  ): Promise<DatabaseResponse | null> {
+    return backendApiClient.request<DatabaseResponse>({
+      method: "PUT",
+      path: `/api/databases/${id}`,
+      accessToken,
+      body: request,
       ...(authContext ? { authContext } : {}),
     });
   }

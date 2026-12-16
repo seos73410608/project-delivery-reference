@@ -577,4 +577,206 @@ describe("Database routes", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("데이터베이스 정보를 수정하고 Backend 요청 경로와 Body를 전달한다", async () => {
+    const updateRequest = {
+      databaseName: "CUSTOMER_DB_V2",
+      purpose: "고객 정보 관리 및 통합",
+      importance: "HIGH",
+      status: "ACTIVE",
+      description: "수정된 운영 고객 데이터베이스",
+    };
+
+    const updatedResponse = {
+      ...databaseResponse,
+      ...updateRequest,
+    };
+
+    mockBackendResponse(
+      updatedResponse,
+      200,
+      "데이터베이스 정보를 수정했습니다.",
+    );
+
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/databases/1",
+      headers: {
+        cookie: cookieHeader,
+      },
+      payload: updateRequest,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      success: true,
+      code: "SUCCESS",
+      message: "데이터베이스 정보를 수정했습니다.",
+      data: updatedResponse,
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    const [url, options] = fetchMock.mock.calls[0];
+
+    expect(new URL(url).pathname).toBe("/api/databases/1");
+
+    expect(options).toMatchObject({
+      method: "PUT",
+      headers: {
+        Authorization: "Bearer test-access-token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updateRequest),
+    });
+  });
+
+  it("필수 수정 정보가 누락되면 Backend 호출 전에 거부한다", async () => {
+    const invalidRequests = [
+      {
+        purpose: "고객 정보 관리",
+        importance: "CRITICAL",
+        status: "ACTIVE",
+      },
+      {
+        databaseName: "CUSTOMER_DB",
+        status: "ACTIVE",
+      },
+      {
+        databaseName: "CUSTOMER_DB",
+        importance: "CRITICAL",
+      },
+    ];
+
+    for (const payload of invalidRequests) {
+      const response = await app.inject({
+        method: "PUT",
+        url: "/api/databases/1",
+        headers: {
+          cookie: cookieHeader,
+        },
+        payload,
+      });
+
+      expect(response.statusCode).toBe(400);
+    }
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("지원하지 않는 중요도 및 상태 값은 Backend 호출 전에 거부한다", async () => {
+    const invalidRequests = [
+      {
+        ...createDatabaseRequest,
+        importance: "URGENT",
+      },
+      {
+        ...createDatabaseRequest,
+        status: "MAINTENANCE",
+      },
+    ];
+
+    for (const payload of invalidRequests) {
+      const response = await app.inject({
+        method: "PUT",
+        url: "/api/databases/1",
+        headers: {
+          cookie: cookieHeader,
+        },
+        payload,
+      });
+
+      expect(response.statusCode).toBe(400);
+    }
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("잘못된 데이터베이스 ID는 Backend 호출 전에 거부한다", async () => {
+    const invalidIds = ["0", "-1", "abc", "1.5"];
+
+    for (const id of invalidIds) {
+      const response = await app.inject({
+        method: "PUT",
+        url: `/api/databases/${id}`,
+        headers: {
+          cookie: cookieHeader,
+        },
+        payload: createDatabaseRequest,
+      });
+
+      expect(response.statusCode).toBe(400);
+    }
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("Backend의 데이터베이스 미존재 및 이름 중복 오류를 전달한다", async () => {
+    const errorCases = [
+      {
+        status: 404,
+        code: "CMDB_DATABASE_001",
+        message: "데이터베이스를 찾을 수 없습니다.",
+      },
+      {
+        status: 409,
+        code: "CMDB_DATABASE_006",
+        message:
+          "동일한 데이터베이스 인스턴스에 같은 이름의 데이터베이스가 이미 존재합니다.",
+      },
+    ];
+
+    for (const errorCase of errorCases) {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: false,
+            code: errorCase.code,
+            message: errorCase.message,
+            data: null,
+          }),
+          {
+            status: errorCase.status,
+            headers: {
+              "Content-Type": "application/json",
+            },
+          },
+        ),
+      );
+
+      const response = await app.inject({
+        method: "PUT",
+        url: "/api/databases/1",
+        headers: {
+          cookie: cookieHeader,
+        },
+        payload: createDatabaseRequest,
+      });
+
+      expect(response.statusCode).toBe(errorCase.status);
+      expect(response.json()).toMatchObject({
+        success: false,
+        code: errorCase.code,
+        message: errorCase.message,
+      });
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("세션 쿠키가 없으면 수정 요청도 Backend 호출 없이 401을 반환한다", async () => {
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/databases/1",
+      payload: createDatabaseRequest,
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toMatchObject({
+      success: false,
+      code: "UNAUTHORIZED",
+    });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

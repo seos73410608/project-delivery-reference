@@ -1,4 +1,3 @@
-
 import type {
   FastifyInstance,
   FastifyReply,
@@ -11,6 +10,7 @@ import { requireSession } from "../../common/auth/require-session.js";
 import {
   createDatabaseBodySchema,
   searchDatabasesQuerySchema,
+  updateDatabaseBodySchema,
 } from "../schemas/database.schema.js";
 
 import { databaseService } from "../services/database.service.js";
@@ -18,6 +18,7 @@ import { databaseService } from "../services/database.service.js";
 import type {
   CreateDatabaseRequest,
   SearchDatabasesQuery,
+  UpdateDatabaseRequest,
 } from "../types/database.types.js";
 
 interface DatabaseInstanceIdParams {
@@ -241,6 +242,57 @@ export default async function databaseRoutes(
           success: true,
           code: "SUCCESS",
           message: "데이터베이스가 등록되었습니다.",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
+  // Database 수정
+  // PUT /databases/:id
+  app.put<{
+    Params: DatabaseIdParams;
+    Body: UpdateDatabaseRequest;
+  }>(
+    "/databases/:id",
+    {
+      preHandler: requireSession,
+      schema: {
+        params: {
+          type: "object",
+          additionalProperties: false,
+          required: ["id"],
+          properties: {
+            id: {
+              type: "integer",
+              minimum: 1,
+            },
+          },
+        },
+        body: updateDatabaseBodySchema,
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data = await databaseService.updateDatabase(
+          accessToken,
+          request.params.id,
+          request.body,
+          request.backendAuthContext ?? undefined,
+        );
+
+        return reply.status(200).send({
+          success: true,
+          code: "SUCCESS",
+          message: "데이터베이스 정보를 수정했습니다.",
           data,
         });
       } catch (error) {
