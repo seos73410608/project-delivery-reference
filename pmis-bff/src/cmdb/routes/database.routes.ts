@@ -8,6 +8,7 @@ import { BackendApiError } from "../../common/backend/backend-api.client.js";
 import { requireSession } from "../../common/auth/require-session.js";
 
 import {
+  changeDatabaseStatusBodySchema,
   createDatabaseBodySchema,
   searchDatabasesQuerySchema,
   updateDatabaseBodySchema,
@@ -16,6 +17,7 @@ import {
 import { databaseService } from "../services/database.service.js";
 
 import type {
+  ChangeDatabaseStatusRequest,
   CreateDatabaseRequest,
   SearchDatabasesQuery,
   UpdateDatabaseRequest,
@@ -293,6 +295,57 @@ export default async function databaseRoutes(
           success: true,
           code: "SUCCESS",
           message: "데이터베이스 정보를 수정했습니다.",
+          data,
+        });
+      } catch (error) {
+        return sendBackendError(reply, error);
+      }
+    },
+  );
+
+  // Database 상태 변경
+  // PATCH /databases/:id/status
+  app.patch<{
+    Params: DatabaseIdParams;
+    Body: ChangeDatabaseStatusRequest;
+  }>(
+    "/databases/:id/status",
+    {
+      preHandler: requireSession,
+      schema: {
+        params: {
+          type: "object",
+          additionalProperties: false,
+          required: ["id"],
+          properties: {
+            id: {
+              type: "integer",
+              minimum: 1,
+            },
+          },
+        },
+        body: changeDatabaseStatusBodySchema,
+      },
+    },
+    async (request, reply) => {
+      const accessToken = getAccessToken(request);
+
+      if (!accessToken) {
+        return sendUnauthorized(reply);
+      }
+
+      try {
+        const data = await databaseService.changeDatabaseStatus(
+          accessToken,
+          request.params.id,
+          request.body,
+          request.backendAuthContext ?? undefined,
+        );
+
+        return reply.status(200).send({
+          success: true,
+          code: "SUCCESS",
+          message: "데이터베이스 상태를 변경했습니다.",
           data,
         });
       } catch (error) {

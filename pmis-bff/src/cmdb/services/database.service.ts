@@ -2,6 +2,7 @@ import { backendApiClient } from "../../common/backend/backend-api.client.js";
 import type { BackendApiAuthContext } from "../../common/backend/backend-api.types.js";
 
 import type {
+  ChangeDatabaseStatusRequest,
   CreateDatabaseRequest,
   DatabaseResponse,
   SearchDatabasesQuery,
@@ -88,6 +89,24 @@ export class DatabaseService {
     return backendApiClient.request<DatabaseResponse>({
       method: "PUT",
       path: `/api/databases/${id}`,
+      accessToken,
+      body: request,
+      ...(authContext ? { authContext } : {}),
+    });
+  }
+
+  /**
+   * Database 상태 변경
+   */
+  async changeDatabaseStatus(
+    accessToken: string,
+    id: number,
+    request: ChangeDatabaseStatusRequest,
+    authContext?: BackendApiAuthContext,
+  ): Promise<DatabaseResponse | null> {
+    return backendApiClient.request<DatabaseResponse>({
+      method: "PATCH",
+      path: `/api/databases/${id}/status`,
       accessToken,
       body: request,
       ...(authContext ? { authContext } : {}),

@@ -77,6 +77,21 @@ export const updateDatabaseBodySchema = {
 } as const;
 
 /**
+ * Database 상태 변경 요청 검증
+ */
+export const changeDatabaseStatusBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["status"],
+  properties: {
+    status: {
+      type: "string",
+      enum: databaseStatusValues,
+    },
+  },
+} as const;
+
+/**
  * Database 검색 조건 검증
  */
 export const searchDatabasesQuerySchema = {

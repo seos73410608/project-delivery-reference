@@ -33,6 +33,13 @@ export interface UpdateDatabaseRequest {
 }
 
 /**
+ * Database 상태 변경 요청
+ */
+export interface ChangeDatabaseStatusRequest {
+  status: DatabaseStatus;
+}
+
+/**
  * Database 검색 조건
  */
 export interface SearchDatabasesQuery {
